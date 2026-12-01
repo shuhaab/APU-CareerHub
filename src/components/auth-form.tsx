@@ -86,7 +86,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setPhoneVerificationId(undefined);
         await exchangeSession(user);
       } else if (mode === "register") {
-        if (role === "student" && !studentEmail(email)) throw new Error("Students must register with a .edu email address.");
+        if (role === "student" && !studentEmail(email)) throw new Error("Students must register with a .edu or .edu.my email address.");
         if (!validPassword(password)) throw new Error("Use 12–128 characters with uppercase, lowercase, a number, and a symbol.");
         let user;
         try {
@@ -169,7 +169,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{mode === "login" ? "Welcome back" : "Join CareerHub"}</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground">{mode === "login" ? "Sign in to your portal" : "Create your account"}</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {mode === "login" ? "Use your registered email to continue." : role === "student" ? "Use your .edu email address to create your secured portal account." : "Use a valid email address to create your secured portal account."}
+          {mode === "login" ? "Use your registered email to continue." : role === "student" ? "Use your .edu or .edu.my email address to create your secured portal account." : "Use a valid email address to create your secured portal account."}
         </p>
       </div>
 
@@ -198,7 +198,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {mode === "register" && (
           <div className="grid gap-2"><Label htmlFor="fullName">Full name</Label><div className="relative"><UserRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="fullName" name="fullName" required className="h-11 pl-10" placeholder="Your full name" /></div></div>
         )}
-        <div className="grid gap-2"><Label htmlFor="email">Email address</Label><div className="relative"><Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required className="h-11 pl-10" placeholder="student1@university.edu" /></div></div>
+        <div className="grid gap-2"><Label htmlFor="email">Email address</Label><div className="relative"><Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required className="h-11 pl-10" placeholder="student1@mail.apu.edu.my" /></div></div>
         <div className="grid gap-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{mode === "login" && <button type="button" className="-my-2 inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline md:min-h-0" onClick={async () => { const email = (document.getElementById("email") as HTMLInputElement | null)?.value.trim(); if (!email) return toast.error("Enter your email address first."); if (!configured) return toast.error("Firebase authentication has not been configured."); try { await sendPasswordResetEmail(getFirebaseAuth(), email); } catch { /* Do not disclose account existence. */ } toast.success("If the address has an account, you will receive a password reset email."); }}>Forgot password?</button>}</div><div className="relative"><LockKeyhole className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="password" name="password" type="password" minLength={mode === "register" ? 12 : undefined} maxLength={128} required className="h-11 pl-10" placeholder={mode === "register" ? "At least 12 characters" : "Your password"} autoComplete={mode === "login" ? "current-password" : "new-password"} aria-describedby={mode === "register" ? "password-hint" : undefined} /></div>{mode === "register" && <p id="password-hint" className="text-xs text-muted-foreground">Use 12–128 characters with uppercase, lowercase, a number, and a symbol.</p>}</div>
         {mode === "register" && role === "student" && (
           <div className="grid gap-4 sm:grid-cols-2">

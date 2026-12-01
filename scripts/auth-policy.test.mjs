@@ -38,7 +38,7 @@ test("password policy follows Firebase symbol and length rules", () => {
   assert.equal(validPassword("short123!"), false);
 });
 
-test("student registration accepts only .edu email domains", () => {
-  for (const email of ["a@uni.edu", "a@mail.uni.EDU"]) assert.equal(studentEmail(email), true, email);
-  for (const email of ["a@uni.edu.my", "a@edu", "a@uni.education", "a.edu@gmail.com", "a@uni.edu ", undefined]) assert.equal(studentEmail(email), false, String(email));
+test("student registration accepts only .edu and .edu.my email domains", () => {
+  for (const email of ["a@uni.edu", "a@mail.uni.EDU", "a@apu.edu.my", "a@mail.apu.edu.MY"]) assert.equal(studentEmail(email), true, email);
+  for (const email of ["a@uni.edu.sg", "a@uni.edu.myx", "a@edu.my", "a@uni.my", "a@edu", "a@uni.education", "a.edu@gmail.com", "a@uni.edu ", undefined]) assert.equal(studentEmail(email), false, String(email));
 });

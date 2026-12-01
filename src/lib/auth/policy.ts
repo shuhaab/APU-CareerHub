@@ -12,9 +12,9 @@ export const validPassword = (password: unknown): password is string =>
   typeof password === "string" && password.length >= 12 && password.length <= 128 &&
   /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password) && [...password].some((character) => passwordSymbols.includes(character));
 
-// Student self-registration is limited to education addresses (domain ending in .edu).
+// Student self-registration is limited to education addresses (domain ending in .edu or .edu.my).
 export const studentEmail = (email: unknown): email is string =>
-  typeof email === "string" && /@(?:[a-z0-9-]+\.)+edu$/i.test(email);
+  typeof email === "string" && /@(?:[a-z0-9-]+\.)+edu(?:\.my)?$/i.test(email);
 
 export function accessState(
   token: DecodedIdToken,

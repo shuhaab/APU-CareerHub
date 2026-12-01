@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     if (!recentSignIn(decoded) || !decoded.email) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     await enforceRateLimit("registration-user", decoded.uid, 3);
     if (details.role === "student" && !studentEmail(decoded.email)) {
-      return NextResponse.json({ error: "Students must register with a .edu email address." }, { status: 403 });
+      return NextResponse.json({ error: "Students must register with a .edu or .edu.my email address." }, { status: 403 });
     }
     const db = getAdminDb();
     const user = db.collection("users").doc(decoded.uid);

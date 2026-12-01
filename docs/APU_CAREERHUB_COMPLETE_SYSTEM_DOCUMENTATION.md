@@ -883,7 +883,7 @@ Then browse to `http://<computer-LAN-IP>:3000`.
 
 The seed script creates the following real Firebase account/profile identities when run:
 
-- `student1@example.com`, `student2@example.com`;
+- `student1@example.edu`, `student2@example.edu`;
 - `employer1@example.com`, `employer2@example.com`;
 - `admin1@example.com`, `admin2@example.com`.
 

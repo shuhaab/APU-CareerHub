@@ -14,7 +14,7 @@ npm exec --yes --package=firebase-tools@15.28.2 -- npm run test:emulators
 
 The browser suite uses a disposable `demo-careerhub` project and synthetic accounts and files. Auth, Firestore, and Storage must all use loopback. The suite launches Next.js on port 3137 and terminates it at the end. Never run the repository's existing seed or deploy scripts as part of the test.
 
-For manual testing with the local app and emulators already running, use Node 22 to run `node scripts/seed-local-accounts.mjs` from this checkout. It creates verified `student@example.test`, approved `employer@example.test`, and `admin@example.test` accounts, all with password `CareerHub-Test!123`. It rejects real project IDs, credentials and nonloopback hosts. The administrator uses a fake SMS factor supported by the Auth emulator; enter the code printed in the emulator Terminal when signing in. Production continues to use TOTP. Emulator accounts disappear when the emulators stop; run the script again after a fresh start.
+For manual testing with the local app and emulators already running, use Node 22 to run `node scripts/seed-local-accounts.mjs` from this checkout. It creates verified `student@example.edu`, approved `employer@example.test`, and `admin@example.test` accounts, all with password `CareerHub-Test!123`. It rejects real project IDs, credentials and nonloopback hosts. The administrator uses a fake SMS factor supported by the Auth emulator; enter the code printed in the emulator Terminal when signing in. Production continues to use TOTP. Emulator accounts disappear when the emulators stop; run the script again after a fresh start.
 
 Before staging:
 

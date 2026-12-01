@@ -26,7 +26,7 @@ const db = getFirestore(app);
 const password = "CareerHub-Test!123";
 
 for (const role of ["student", "employer", "admin"]) {
-  const email = `${role}@example.test`;
+  const email = `${role}@example.${role === "student" ? "edu" : "test"}`;
   let user;
   try { user = await auth.getUserByEmail(email); }
   catch (error) {

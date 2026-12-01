@@ -19,8 +19,8 @@ if (!getApps().length) initializeApp({ credential: cert({ projectId, clientEmail
 const auth = getAuth();
 const db = getFirestore();
 const accounts = [
-  { email: "student1@example.com", fullName: "Aisha Rahman", role: "student", studentId: "TP076241", programme: "BSc (Hons) Software Engineering", phone: "+60 12 345 6789", skills: ["TypeScript", "Customer service", "Teamwork"] },
-  { email: "student2@example.com", fullName: "Daniel Lee", role: "student", studentId: "TP074118", programme: "BA (Hons) Business Management", phone: "+60 12 555 0142", skills: ["Communication", "Microsoft Office", "Events"] },
+  { email: "student1@example.edu", fullName: "Aisha Rahman", role: "student", studentId: "TP076241", programme: "BSc (Hons) Software Engineering", phone: "+60 12 345 6789", skills: ["TypeScript", "Customer service", "Teamwork"] },
+  { email: "student2@example.edu", fullName: "Daniel Lee", role: "student", studentId: "TP074118", programme: "BA (Hons) Business Management", phone: "+60 12 555 0142", skills: ["Communication", "Microsoft Office", "Events"] },
   { email: "employer1@example.com", fullName: "Nadia Kamal", role: "employer", department: "APU Library", phone: "+60 3 8992 5000", bio: "APU Library learning resources and student support team." },
   { email: "employer2@example.com", fullName: "Faris Ahmad", role: "employer", department: "Student Affairs", phone: "+60 3 8992 5001", bio: "Student engagement, events, and campus experience team." },
   { email: "admin1@example.com", fullName: "Marcus Tan", role: "admin", department: "System Administration", canManageAdmins: true },

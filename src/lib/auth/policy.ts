@@ -28,7 +28,7 @@ export function accessState(
     const approvedAt = profile.approvedAt as { seconds?: number } | undefined;
     return approvedAt?.seconds !== undefined && token.iat <= approvedAt.seconds ? null : "employer";
   }
-  if (profile.role === "student") return "student";
+  if (profile.role === "student") return studentEmail(token.email) ? "student" : null;
   if (profile.role !== "admin") return null;
   if (profile.mustChangePassword === true) {
     const deadline = profile.onboardingExpiresAt;

@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <main className="min-h-screen bg-background px-5 py-6 sm:px-8" aria-label="Loading page" aria-busy="true">
-      <div className="mx-auto max-w-7xl animate-pulse">
+      <div className="mx-auto max-w-7xl motion-safe:animate-pulse">
         <div className="flex items-center justify-between rounded-2xl border border-border bg-card px-5 py-4 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-muted" />

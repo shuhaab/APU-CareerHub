@@ -11,18 +11,21 @@ export function DocumentUploader() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
 
   function selectFile(file?: File) {
     if (!file) return;
+    setError("");
     const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-    if (!allowed.includes(file.type)) return toast.error("Upload a PDF, DOC, or DOCX file.");
-    if (file.size > 5 * 1024 * 1024) return toast.error("The file must be smaller than 5 MB.");
+    if (!allowed.includes(file.type)) return setError("Upload a PDF, DOC, or DOCX file.");
+    if (file.size > 5 * 1024 * 1024) return setError("The file must be smaller than 5 MB.");
     setSelected(file);
   }
 
   async function uploadFile() {
     if (!selected) return;
     setUploading(true);
+    setError("");
     try {
       const form = new FormData();
       form.set("file", selected);
@@ -33,8 +36,8 @@ export function DocumentUploader() {
       toast.success("Document uploaded securely.");
       setSelected(null);
       router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The document could not be uploaded.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "The document could not be uploaded.");
     } finally {
       setUploading(false);
     }
@@ -42,7 +45,7 @@ export function DocumentUploader() {
 
   return (
     <div>
-      <input ref={inputRef} type="file" className="sr-only" accept=".pdf,.doc,.docx" onChange={(event) => selectFile(event.target.files?.[0])} />
+      <input ref={inputRef} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept=".pdf,.doc,.docx" onChange={(event) => selectFile(event.target.files?.[0])} />
       {!selected ? (
         <button
           type="button"
@@ -62,6 +65,7 @@ export function DocumentUploader() {
           <Button type="button" size="icon" variant="ghost" onClick={() => setSelected(null)} aria-label="Remove selected document"><Trash2 className="size-4" /></Button>
         </div>
       )}
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       {selected && <Button type="button" disabled={uploading} className="mt-4 bg-primary text-primary-foreground" onClick={uploadFile}><UploadCloud className="size-4" /> {uploading ? "Uploading…" : "Upload securely"}</Button>}
     </div>
   );

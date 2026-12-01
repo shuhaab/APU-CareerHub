@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   Bell,
@@ -24,7 +25,6 @@ import { LogoutButton } from "@/components/logout-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { PortalNotification, UserProfile, UserRole } from "@/types";
@@ -82,7 +82,7 @@ function Navigation({ role, onNavigate }: { role: UserRole; onNavigate?: () => v
   );
 }
 
-function SidebarContent({ role }: { role: UserRole }) {
+function SidebarContent({ role, onNavigate }: { role: UserRole; onNavigate?: () => void }) {
   const pathname = usePathname();
   const supportHref = `/${role}/support`;
   const supportActive = pathname === supportHref;
@@ -93,10 +93,10 @@ function SidebarContent({ role }: { role: UserRole }) {
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Workspace</p>
         <p className="mt-1.5 text-sm font-semibold text-white">{roleLabels[role]}</p>
       </div>
-      <Navigation role={role} />
+      <Navigation role={role} onNavigate={onNavigate} />
       <div className="mt-auto grid gap-1.5 border-t border-white/10 pt-4">
         <Link
-          href={supportHref} aria-current={supportActive ? "page" : undefined}
+          href={supportHref} aria-current={supportActive ? "page" : undefined} onClick={onNavigate}
           className={cn(
             "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
             supportActive ? "border-l-2 border-on-dark bg-sidebar-accent text-sidebar-foreground shadow-sm" : "text-white/62 hover:bg-white/7 hover:text-white",
@@ -120,6 +120,7 @@ export function AppShell({ role, profile, notifications, children }: { role: Use
   const initials = profile.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "AP";
   const meta = role === "student" ? profile.studentId : role === "employer" ? profile.department : "System administrator";
   const attentionCount = notifications.filter((notification) => notification.attention).length;
+  const [navOpen, setNavOpen] = useState(false);
   const allNotificationsHref = role === "student" ? "/student/applications" : role === "employer" ? "/employer/applications" : "/admin";
   return (
     <div className="min-h-screen min-w-0 bg-background lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -128,19 +129,15 @@ export function AppShell({ role, profile, notifications, children }: { role: Use
       </aside>
       <div className="min-w-0 lg:col-start-2">
         <header className="sticky top-0 z-30 flex h-18 items-center gap-4 border-b border-border bg-card/95 px-4 backdrop-blur-xl sm:px-7">
-          <Sheet>
+          <Sheet open={navOpen} onOpenChange={setNavOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open dashboard navigation" />}>
               <Menu className="size-5" />
             </SheetTrigger>
             <SheetContent side="left" className="w-[280px] border-0 p-0">
               <SheetHeader className="sr-only"><SheetTitle>Dashboard navigation</SheetTitle></SheetHeader>
-              <SidebarContent role={role} />
+              <SidebarContent role={role} onNavigate={() => setNavOpen(false)} />
             </SheetContent>
           </Sheet>
-          <div className="relative hidden max-w-md flex-1 md:block">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="h-10 border-border bg-muted pl-9 shadow-none" placeholder="Search jobs, applications, or people" />
-          </div>
           <div className="ml-auto flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="relative rounded-full text-muted-foreground" aria-label={attentionCount ? `Notifications, ${attentionCount} requiring attention` : "Notifications"} />}>
@@ -176,7 +173,7 @@ export function AppShell({ role, profile, notifications, children }: { role: Use
                   <DropdownMenuItem render={<Link href={`/${role}/account`} />}><Settings className="size-4" /> Account settings</DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <div className="p-1"><LogoutButton compact /></div>
+                <LogoutButton menuItem />
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

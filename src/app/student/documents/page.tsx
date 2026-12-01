@@ -24,7 +24,7 @@ export default async function DocumentsPage() {
           <span className="grid size-11 place-items-center rounded-xl bg-card text-emerald-600"><ShieldCheck className="size-5" /></span>
           <h2 className="mt-5 font-bold text-emerald-950">Private by default</h2>
           <p className="mt-2 text-sm leading-6 text-emerald-900/65">Direct Cloud Storage access is fully closed. The portal server checks ownership and application relationships before handling every upload or download.</p>
-          <ul className="mt-5 grid gap-3 text-sm text-emerald-900/75"><li>• Maximum file size: 5 MB</li><li>• Supported: PDF, DOC, DOCX</li><li>• Rename or delete unused documents</li><li>• Submitted documents are retained with their applications</li></ul>
+          <ul className="mt-5 grid gap-3 text-sm text-emerald-900/75"><li>• Maximum file size: 5 MB</li><li>• Supported: PDF, DOCX</li><li>• Rename or delete unused documents</li><li>• Submitted documents are retained with their applications</li></ul>
         </aside>
       </div>
     </div>

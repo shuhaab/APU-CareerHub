@@ -16,8 +16,8 @@ export function DocumentUploader() {
   function selectFile(file?: File) {
     if (!file) return;
     setError("");
-    const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-    if (!allowed.includes(file.type)) return setError("Upload a PDF, DOC, or DOCX file.");
+    const allowed = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    if (!allowed.includes(file.type)) return setError("Upload a PDF or DOCX file.");
     if (file.size > 5 * 1024 * 1024) return setError("The file must be smaller than 5 MB.");
     setSelected(file);
   }
@@ -45,7 +45,7 @@ export function DocumentUploader() {
 
   return (
     <div>
-      <input ref={inputRef} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept=".pdf,.doc,.docx" onChange={(event) => selectFile(event.target.files?.[0])} />
+      <input ref={inputRef} type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept=".pdf,.docx" onChange={(event) => selectFile(event.target.files?.[0])} />
       {!selected ? (
         <button
           type="button"
@@ -56,7 +56,7 @@ export function DocumentUploader() {
         >
           <span className="grid size-12 place-items-center rounded-2xl bg-card text-primary shadow-sm"><UploadCloud className="size-6" /></span>
           <span className="mt-4 font-semibold text-foreground">Drop a document here, or browse</span>
-          <span className="mt-2 text-xs text-muted-foreground">PDF, DOC, or DOCX · Maximum 5 MB</span>
+          <span className="mt-2 text-xs text-muted-foreground">PDF or DOCX · Maximum 5 MB</span>
         </button>
       ) : (
         <div className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">

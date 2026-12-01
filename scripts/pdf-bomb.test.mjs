@@ -20,9 +20,9 @@ const onePagePdf = (size) => {
 };
 
 test("PDF uploads that inflate past the decode budget are rejected", async () => {
-  assert.equal(await validDocument(onePagePdf(1024), "application/pdf", "cv.pdf"), true);
-  // 64 MB of padding deflates to about 64 KB: a small upload with a large expansion.
-  const bomb = onePagePdf(64 * 1024 * 1024);
+  assert.equal(await validDocument(onePagePdf(512 * 1024), "application/pdf", "cv.pdf"), true);
+  // 4 MB of padding deflates to about 4 KB: a small upload that expands past the 2 MB budget.
+  const bomb = onePagePdf(4 * 1024 * 1024);
   assert.ok(bomb.length < 5 * 1024 * 1024);
   assert.equal(await validDocument(bomb, "application/pdf", "cv.pdf"), false);
 });

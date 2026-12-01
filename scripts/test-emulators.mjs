@@ -199,11 +199,14 @@ try {
   const valid = new FormData();
   valid.set("file", new Blob([bytes], { type: "application/pdf" }), "cv.pdf");
   assert.equal((await api("/api/documents/upload", { method: "POST", headers: { Cookie: session.student, Origin: origin }, body: valid })).status, 200);
-  const registered = await authPost("v1/accounts:signUp", { email: "registration@example.test", password, returnSecureToken: true });
-  const registration = (role) => api("/api/register-profile", {
+  const registered = await authPost("v1/accounts:signUp", { email: "registration@example.edu", password, returnSecureToken: true });
+  const registration = (role, idToken = registered.idToken) => api("/api/register-profile", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken: registered.idToken, fullName: "Synthetic registration", requestedRole: role, studentId: "TEST123", programme: "Test programme" }),
+    body: JSON.stringify({ idToken, fullName: "Synthetic registration", requestedRole: role, studentId: "TEST123", programme: "Test programme" }),
   });
+  const nonEdu = await authPost("v1/accounts:signUp", { email: "registration@example.test", password, returnSecureToken: true });
+  assert.equal((await registration("student", nonEdu.idToken)).status, 403);
+  assert.equal((await db.doc(`users/${nonEdu.localId}`).get()).exists, false);
   assert.equal((await registration("admin")).status, 400);
   assert.equal((await registration("student")).status, 200);
   await auth.setCustomUserClaims(registered.localId, null); // Simulate the profile having persisted without the claim.

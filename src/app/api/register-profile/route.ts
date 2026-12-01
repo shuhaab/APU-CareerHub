@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
-import { recentSignIn } from "@/lib/auth/policy";
+import { recentSignIn, studentEmail } from "@/lib/auth/policy";
 import { readJson, sameOrigin } from "@/lib/http/input";
 import { enforceRateLimit, RateLimitError, trustedClientAddress } from "@/lib/http/rate-limit";
 
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
     const decoded = await auth.verifyIdToken(details.idToken, true);
     if (!recentSignIn(decoded) || !decoded.email) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
     await enforceRateLimit("registration-user", decoded.uid, 3);
+    if (details.role === "student" && !studentEmail(decoded.email)) {
+      return NextResponse.json({ error: "Students must register with a .edu email address." }, { status: 403 });
+    }
     const db = getAdminDb();
     const user = db.collection("users").doc(decoded.uid);
     const { role } = details;

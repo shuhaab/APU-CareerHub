@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accessState, hasVerifiedSecondFactor, recentSignIn, validPassword } from "../src/lib/auth/policy.ts";
+import { accessState, hasVerifiedSecondFactor, recentSignIn, studentEmail, validPassword } from "../src/lib/auth/policy.ts";
 
 test("MFA sign-in, verified email and account state gate privileged sessions", () => {
   const token = { role: "admin", email_verified: true, firebase: {} };
@@ -36,4 +36,9 @@ test("password policy follows Firebase symbol and length rules", () => {
   assert.equal(validPassword("CareerHub123!"), true);
   assert.equal(validPassword("CareerHub123 "), false);
   assert.equal(validPassword("short123!"), false);
+});
+
+test("student registration accepts only .edu email domains", () => {
+  for (const email of ["a@uni.edu", "a@mail.uni.EDU"]) assert.equal(studentEmail(email), true, email);
+  for (const email of ["a@uni.edu.my", "a@edu", "a@uni.education", "a.edu@gmail.com", "a@uni.edu ", undefined]) assert.equal(studentEmail(email), false, String(email));
 });

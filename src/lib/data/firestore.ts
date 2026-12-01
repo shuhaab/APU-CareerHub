@@ -142,6 +142,7 @@ function publicJob(snapshot: SnapshotLike): PublicJob {
     openings, deadline, postedAt, description, responsibilities, requirements, skills, status, featured };
 }
 
+// shortcut: job lists show the first 50 open vacancies and admin lists read whole collections; add cursor paging when either grows past a few hundred rows.
 export async function getPublishedJobs(limit = 50) {
   const snapshot = await getPublishedJobsSnapshot(limit);
   return snapshot.docs.filter((doc) => isVacancyOpen(doc.data().status, doc.data().applicationDeadline)).map(publicJob);

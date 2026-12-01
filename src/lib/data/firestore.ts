@@ -368,18 +368,18 @@ export async function getPortalNotifications(userId: string, role: UserRole): Pr
   }
 
   if (role === "admin") {
+    // Read only the items awaiting approval: this runs on every admin page.
+    const db = getAdminDb();
     const [jobs, users] = await Promise.all([
-      getAllJobsSnapshot(),
-      getAllUsersSnapshot(),
+      db.collection("jobs").where("status", "==", "pending_approval").get(),
+      db.collection("users").where("requestedRole", "==", "employer").where("approved", "==", false).get(),
     ]);
     for (const document of jobs.docs) {
       const data = document.data();
-      if (data.status !== "pending_approval") continue;
       notifications.push({ id: `vacancy-${document.id}`, title: "Vacancy approval required", message: `${String(data.title ?? "Vacancy")} · ${String(data.department ?? "APU Department")}`, href: "/admin/vacancies", createdAt: formatDate(data.updatedAt ?? data.createdAt, true), kind: "vacancy", attention: true, sortAt: timestampMs(data.updatedAt ?? data.createdAt) });
     }
     for (const document of users.docs) {
       const data = document.data();
-      if (data.requestedRole !== "employer" || data.approved === true) continue;
       notifications.push({ id: `employer-${document.id}`, title: "Employer approval required", message: `${String(data.fullName ?? "Employer")} · ${String(data.department ?? "APU Department")}`, href: "/admin/users", createdAt: formatDate(data.updatedAt ?? data.createdAt, true), kind: "employer", attention: true, sortAt: timestampMs(data.updatedAt ?? data.createdAt) });
     }
   }

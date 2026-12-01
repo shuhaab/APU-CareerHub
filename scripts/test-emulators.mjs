@@ -422,6 +422,9 @@ try {
   const burst = await Promise.all(Array.from({ length: 6 }, () => exchange(tokens.disabled)));
   assert.ok(burst.some((response) => response.status === 429 && response.headers.get("retry-after") === "60"));
   console.log("A burst crossed the shared per-account session limit and returned Retry-After.");
+  assert.equal((await api("/api/session", { method: "DELETE", headers: { Cookie: session.otheremployer, Origin: origin } })).status, 200);
+  await redirectedTo(await api("/employer", { headers: { Cookie: session.otheremployer } }), "/login");
+  console.log("Signing out revoked the session cookie on the server.");
 } finally {
   await browser?.close();
   next.kill();

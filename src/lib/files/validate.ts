@@ -1,6 +1,29 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { find, read } from "cfb";
-import { PDFDocument, PDFName } from "pdf-lib";
+import { decodePDFRawStream, PDFContext, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { fromBufferPromise } from "yauzl";
+
+// pdf-lib inflates object and xref streams while loading, with no output cap, so a small PDF
+// can expand to gigabytes. Every pdf-lib decoder grows its output through DecodeStream.ensureBuffer;
+// charge that growth to a per-validation budget. pdf-lib does not export DecodeStream, so reach it
+// through a throwaway decoder.
+const pdfDecodeBudget = new AsyncLocalStorage<{ left: number; exceeded: boolean }>();
+const decodeStreamProto = Object.getPrototypeOf(Object.getPrototypeOf(decodePDFRawStream(
+  PDFRawStream.of(PDFContext.create().obj({ Filter: "ASCIIHexDecode" }), new Uint8Array()),
+)));
+if (typeof decodeStreamProto?.ensureBuffer !== "function") throw new Error("pdf-lib DecodeStream layout changed.");
+const ensureBuffer: (this: { buffer: Uint8Array }, requested: number) => Uint8Array = decodeStreamProto.ensureBuffer;
+decodeStreamProto.ensureBuffer = function (this: { buffer: Uint8Array }, requested: number) {
+  const before = this.buffer.byteLength;
+  const buffer = ensureBuffer.call(this, requested);
+  const budget = pdfDecodeBudget.getStore();
+  // Charge what was allocated: pdf-lib doubles the buffer, so `requested` understates growth.
+  if (budget && (budget.left -= buffer.byteLength - before) < 0) {
+    budget.exceeded = true;
+    throw new RangeError("PDF expands beyond the allowed size.");
+  }
+  return buffer;
+};
 
 const docxMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -40,8 +63,10 @@ export async function validDocument(bytes: Buffer, mime: string, name: string) {
   try {
     if (mime === "application/pdf" && /\.pdf$/i.test(name)) {
       if (!bytes.subarray(0, 8).toString().startsWith("%PDF-") || !/%%EOF\s*$/.test(bytes.subarray(-1024).toString())) return false;
-      const pdf = await PDFDocument.load(bytes, { throwOnInvalidObject: true, updateMetadata: false });
-      return pdf.getPageCount() > 0 && !pdf.catalog.has(PDFName.of("OpenAction")) && !pdf.catalog.has(PDFName.of("AA")) && !pdf.catalog.has(PDFName.of("Names"));
+      const budget = { left: 32 * 1024 * 1024, exceeded: false };
+      const pdf = await pdfDecodeBudget.run(budget, () => PDFDocument.load(bytes, { throwOnInvalidObject: true, updateMetadata: false }));
+      // pdf-lib may swallow a decode error and keep going, so check the flag as well.
+      return !budget.exceeded && pdf.getPageCount() > 0 && !pdf.catalog.has(PDFName.of("OpenAction")) && !pdf.catalog.has(PDFName.of("AA")) && !pdf.catalog.has(PDFName.of("Names"));
     }
     if (mime === "application/msword" && /\.doc$/i.test(name)) {
       if (bytes.subarray(0, 8).toString("hex") !== "d0cf11e0a1b11ae1") return false;

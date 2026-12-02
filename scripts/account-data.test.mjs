@@ -6,6 +6,7 @@ const {
   DELETED_STUDENT,
   anonymisedApplicationFields,
   chunk,
+  exportDocument,
   exportProfile,
   exportStatusEntry,
   exportVacancy,
@@ -13,7 +14,7 @@ const {
 
 test("exportProfile drops private and storage-path fields", () => {
   assert.deepEqual(
-    exportProfile({ fullName: "A", avatarStoragePath: "x", canManageAdmins: true, cvStoragePath: "y" }),
+    exportProfile({ fullName: "A", avatarStoragePath: "x", canManageAdmins: true, cvStoragePath: "y", accountStatusRequested: true, mustChangePassword: true, deletionStartedAt: "t" }),
     { fullName: "A" },
   );
 });
@@ -42,4 +43,11 @@ test("ACTIVE_STATUSES", () => {
 
 test("chunk splits into batches", () => {
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+});
+
+test("exportDocument keeps only the allowed fields", () => {
+  assert.deepEqual(
+    exportDocument({ id: "d1", originalName: "cv.pdf", mimeType: "application/pdf", size: 10, createdAt: 1, storagePath: "application-documents/u/x.pdf", ownerId: "u", contentType: "application/pdf" }),
+    { id: "d1", originalName: "cv.pdf", mimeType: "application/pdf", size: 10, createdAt: 1 },
+  );
 });

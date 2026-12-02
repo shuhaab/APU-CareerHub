@@ -455,7 +455,7 @@ The primary-administrator privilege is represented by `canManageAdmins: true` in
 ### UC-28 — Contact support
 
 - **Actor:** Any signed-in role.
-- **Flow:** Open the role's Help & support page; read guidance and safe-email reminders; follow the displayed link/button to Gmail addressed to `khanshuhaab1211@gmail.com`.
+- **Flow:** Open the role's Help & support page; read guidance and safe-email reminders; follow the displayed link/button to open a `mailto:` message addressed to the support address set in `NEXT_PUBLIC_SUPPORT_EMAIL`.
 - **Postcondition:** No in-portal support record is created; communication occurs in Gmail.
 
 ---

@@ -1,7 +1,7 @@
-import { ExternalLink, Mail, MessageSquareText, ShieldCheck } from "lucide-react";
+import { Mail, MessageSquareText, ShieldCheck } from "lucide-react";
 import { DashboardHeading } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { GMAIL_SUPPORT_URL, SUPPORT_EMAIL } from "@/lib/support";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 import type { UserRole } from "@/types";
 
 const descriptions: Record<UserRole, string> = {
@@ -25,13 +25,13 @@ export function EmailSupportPage({ role }: { role: UserRole }) {
 
           <div className="mt-6 border border-border bg-muted p-4">
             <p className="text-xs font-semibold text-muted-foreground">Support email</p>
-            <a href={GMAIL_SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 break-all font-semibold underline underline-offset-4">
-              {SUPPORT_EMAIL}<ExternalLink className="size-4 shrink-0" />
+            <a href={SUPPORT_MAILTO} className="mt-2 inline-flex items-center gap-2 break-all font-semibold underline underline-offset-4">
+              {SUPPORT_EMAIL}
             </a>
           </div>
 
           <Button asChild className="mt-6 h-10 px-4">
-            <a href={GMAIL_SUPPORT_URL} target="_blank" rel="noopener noreferrer"><Mail className="size-4" /> Open Gmail</a>
+            <a href={SUPPORT_MAILTO}><Mail className="size-4" /> Email support</a>
           </Button>
         </div>
 

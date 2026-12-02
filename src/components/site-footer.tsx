@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Mail, MapPin } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { getSessionUser, type SessionUser } from "@/lib/auth/server";
-import { GMAIL_SUPPORT_URL, SUPPORT_EMAIL } from "@/lib/support";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 
 export async function SiteFooter({ sessionUser }: { sessionUser?: SessionUser | null } = {}) {
   const user = sessionUser === undefined ? await getSessionUser() : sessionUser;
@@ -26,7 +26,7 @@ export async function SiteFooter({ sessionUser }: { sessionUser?: SessionUser | 
           <h2 className="text-sm font-bold">Student support</h2>
           <div className="mt-4 grid gap-3 text-sm text-sidebar-foreground/85">
             <span className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" /> APU Campus, Technology Park Malaysia</span>
-            <a href={GMAIL_SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-canary"><Mail className="size-4 shrink-0" /> {SUPPORT_EMAIL}</a>
+            <a href={SUPPORT_MAILTO} className="flex items-center gap-2 hover:text-canary"><Mail className="size-4 shrink-0" /> {SUPPORT_EMAIL}</a>
           </div>
         </div>
       </div>

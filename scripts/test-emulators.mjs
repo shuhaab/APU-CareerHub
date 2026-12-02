@@ -25,6 +25,7 @@ const env = {
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "localhost",
   NEXT_PUBLIC_FIREBASE_APP_ID: "1:123:web:careerhub",
   NEXT_PUBLIC_FIREBASE_EMULATOR: "1",
+  NEXT_PUBLIC_SUPPORT_EMAIL: "support@example.test",
   NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST,
 };
 assertEmulatorEnvironment(env);

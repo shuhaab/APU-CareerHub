@@ -1,4 +1,4 @@
-import { ApproveEmployerButton, SetUserActiveButton } from "@/components/admin-user-actions";
+import { ApproveEmployerButton, SetUserActiveButton, UserDataActions } from "@/components/admin-user-actions";
 import { DashboardHeading } from "@/components/app-shell";
 import { CreateAdministratorDialog } from "@/components/create-administrator-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,11 +33,12 @@ function UsersTable({ users, currentAdminId, canManageAdmins, view = "all" }: {
                 <TableCell><div className="flex items-center gap-3"><Avatar className="size-9">{user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={`${user.fullName}'s profile picture`} />}<AvatarFallback className="bg-muted text-xs font-bold text-foreground">{initials}</AvatarFallback></Avatar><div><p className="font-semibold text-foreground">{user.fullName}</p><p className="text-xs text-muted-foreground">{user.email}</p></div></div></TableCell>
                 <TableCell><div className="flex flex-wrap gap-1.5"><Badge variant="secondary" className="capitalize">{user.role}</Badge>{user.canManageAdmins && <Badge>Primary admin</Badge>}</div></TableCell>
                 <TableCell className="text-muted-foreground">{user.studentId ?? user.department ?? "System account"}</TableCell>
-                <TableCell><span className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold"><i aria-hidden="true" className={`size-3 shrink-0 rounded-full ${awaitingApproval || user.accountStatusRequested !== undefined ? "bg-pin-red" : user.accountActive ? "bg-foreground" : "border-2 border-muted-foreground"}`} />{user.accountStatusRequested !== undefined ? "Account change pending" : awaitingApproval ? "Pending approval" : user.accountActive ? "Active" : "Deactivated"}</span></TableCell>
+                <TableCell><span className="inline-flex items-center gap-2 whitespace-nowrap text-xs font-semibold"><i aria-hidden="true" className={`size-3 shrink-0 rounded-full ${awaitingApproval || user.deletionStartedAt || user.accountStatusRequested !== undefined ? "bg-pin-red" : user.accountActive ? "bg-foreground" : "border-2 border-muted-foreground"}`} />{user.deletionStartedAt ? "Deletion incomplete" : user.accountStatusRequested !== undefined ? "Account change pending" : awaitingApproval ? "Pending approval" : user.accountActive ? "Active" : "Deactivated"}</span></TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-3">
                     {awaitingApproval && user.accountActive && <ApproveEmployerButton employerId={user.id} />}
                     {user.id !== currentAdminId && (user.role !== "admin" || canManageAdmins) && <SetUserActiveButton userId={user.id} active={user.accountStatusRequested ?? !user.accountActive} retry={user.accountStatusRequested !== undefined} />}
+                    {(user.role === "student" || user.role === "employer") && <UserDataActions userId={user.id} name={user.fullName} role={user.role} />}
                     {!awaitingApproval && user.id === currentAdminId && <span className="text-xs font-medium text-muted-foreground">Current account</span>}
                     {!awaitingApproval && user.role === "admin" && user.id !== currentAdminId && !canManageAdmins && <span className="text-xs font-medium text-muted-foreground">Primary admin only</span>}
                   </div>

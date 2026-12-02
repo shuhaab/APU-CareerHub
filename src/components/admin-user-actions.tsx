@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle, ShieldCheck, ShieldOff, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { approveEmployerAction, setUserActiveAction } from "@/app/actions/admin";
+import { DataActionDialog } from "@/components/account-data-settings";
 import { Button } from "@/components/ui/button";
 
 export function ApproveEmployerButton({ employerId }: { employerId: string }) {
@@ -68,5 +69,15 @@ export function SetUserActiveButton({ userId, active, retry }: { userId: string;
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : active ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}
       {busy ? "Updating…" : retry ? "Retry account change" : active ? "Activate" : "Deactivate"}
     </Button>
+  );
+}
+
+export function UserDataActions({ userId, name, role }: { userId: string; name: string; role: "student" | "employer" }) {
+  const target = { userId, name };
+  return (
+    <>
+      <DataActionDialog action="download" role={role} target={target} needsCode triggerLabel="Download data" />
+      <DataActionDialog action="delete" role={role} target={target} needsCode triggerLabel="Delete" />
+    </>
   );
 }

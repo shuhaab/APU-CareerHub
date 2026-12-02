@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { generateKeyPairSync } from "node:crypto";
@@ -15,6 +16,7 @@ import { PDFDocument } from "pdf-lib";
 import { assertEmulatorEnvironment, demoProject } from "../src/lib/firebase/emulator.ts";
 
 const origin = "http://127.0.0.1:3137";
+const screenshotDir = process.env.SCREENSHOT_DIR ?? ".superpowers/sdd/2026-12-03-account-deletion-and-export";
 const env = {
   ...process.env,
   APP_ORIGIN: origin,
@@ -626,7 +628,91 @@ try {
   await assert.rejects(deleteAccount("delete-orphan-admin", "admin"), /Administrator/);
   assert.equal((await auth.getUser("delete-orphan-admin")).disabled, false);
   console.log("Account deletion anonymised a student, closed an employer's vacancies, was idempotent, and refused administrators.");
-  console.log("NOT covered here: deleteAccountAction (confirm word, foreign token, admin target) needs Task 5's browser flow.");
+
+  // Account pages: download and delete through the real screens.
+  const seedStudent = async (uid) => {
+    await auth.createUser({ uid, email: `${uid}@example.edu`, password, emailVerified: true });
+    await auth.setCustomUserClaims(uid, { role: "student" });
+    await db.doc(`users/${uid}`).set({ role: "student", accountActive: true, approved: true, email: `${uid}@example.edu`, fullName: `Test ${uid}`, createdAt: Timestamp.now() });
+  };
+  const signedIn = async (uid) => {
+    const page = await (await context()).newPage();
+    await page.goto(origin + "/login");
+    await page.getByLabel("Email address").fill(`${uid}@example.edu`);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in securely" }).click();
+    await page.waitForURL("**/student");
+    await page.goto(origin + "/student/account");
+    return page;
+  };
+  const snap = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${screenshotDir}/${name}.png` }); };
+  await seedStudent("ui-delete");
+  await seedStudent("ui-export");
+
+  const exporter = await signedIn("ui-export");
+  const [downloaded] = await Promise.all([
+    exporter.waitForEvent("download"),
+    (async () => {
+      await exporter.getByRole("button", { name: "Download my data" }).click();
+      await exporter.getByRole("dialog").getByLabel("Current password").fill(password);
+      await exporter.getByRole("dialog").getByRole("button", { name: "Download my data" }).click();
+    })(),
+  ]);
+  assert.match(downloaded.suggestedFilename(), /^careerhub-data-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.equal(JSON.parse(await readFile(await downloaded.path(), "utf8")).profile.email, "ui-export@example.edu");
+  await exporter.getByText("Your data was downloaded.").waitFor();
+
+  const leaver = await signedIn("ui-delete");
+  for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["1440", { width: 1440, height: 900 }]]) {
+    await leaver.setViewportSize(viewport);
+    await leaver.getByRole("heading", { name: "Your data" }).scrollIntoViewIfNeeded();
+    await snap(leaver, `account-your-data-${size}`);
+  }
+  await leaver.setViewportSize({ width: 390, height: 844 });
+  const openTrigger = leaver.getByRole("button", { name: "Delete my account" });
+  await openTrigger.click();
+  const dialog = leaver.getByRole("dialog");
+  const confirmField = dialog.getByLabel("Type DELETE to confirm");
+  const destroy = dialog.getByRole("button", { name: "Delete my account" });
+  await confirmField.fill("delete");
+  assert.equal(await destroy.isDisabled(), true);
+  await snap(leaver, "delete-dialog-390");
+  await leaver.setViewportSize({ width: 1440, height: 900 });
+  await snap(leaver, "delete-dialog-1440");
+  await confirmField.fill("DELETE");
+  await dialog.getByLabel("Current password").fill("Wrong-Password!999");
+  await destroy.click();
+  await dialog.getByRole("alert").waitFor();
+  assert.equal((await auth.getUser("ui-delete")).disabled, false);
+  assert.equal((await db.doc("users/ui-delete").get()).exists, true);
+  await dialog.getByLabel("Current password").fill(password);
+  await destroy.click();
+  await leaver.waitForURL(origin + "/");
+  assert.equal((await leaver.context().cookies()).some((cookie) => cookie.name === "apu_session"), false);
+  await assert.rejects(auth.getUser("ui-delete"), { code: "auth/user-not-found" });
+  const again = await (await context()).newPage();
+  await again.goto(origin + "/login");
+  await again.getByLabel("Email address").fill("ui-delete@example.edu");
+  await again.getByLabel("Password", { exact: true }).fill(password);
+  await again.getByRole("button", { name: "Sign in securely" }).click();
+  await again.getByRole("alert").first().waitFor();
+  assert.match(again.url(), /\/login/);
+  console.log("Account screens: download, disabled confirm, wrong password, and real deletion passed.");
+
+  // Admin Users page: row actions only on student and employer rows; half-deleted accounts are flagged.
+  await seedStudent("ui-half");
+  await db.doc("users/ui-half").update({ accountActive: false, deletionStartedAt: Timestamp.now() });
+  const adminUsers = await admin.newPage();
+  await adminUsers.goto(origin + "/admin/users");
+  const rowFor = (email) => adminUsers.getByRole("row").filter({ has: adminUsers.getByText(email, { exact: true }) });
+  await rowFor("ui-half@example.edu").getByText("Deletion incomplete").waitFor();
+  for (const email of ["student@example.edu", "employer@example.test"]) {
+    await rowFor(email).getByRole("button", { name: /^Delete/ }).waitFor();
+    await rowFor(email).getByRole("button", { name: /^Download data/ }).waitFor();
+  }
+  assert.equal(await rowFor("admin@example.test").getByRole("button", { name: /^(Delete|Download data)/ }).count(), 0);
+  console.log("Admin Users page showed Delete and Download data only on student and employer rows, and flagged the half-deleted user.");
+  console.log("NOT covered here: an admin deleting or exporting through the UI (the emulator admin uses an SMS second factor; reauthenticate supports TOTP only).");
 } finally {
   await browser?.close();
   next.kill();

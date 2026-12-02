@@ -1,5 +1,6 @@
 import { Mail, MessageSquareText, ShieldCheck } from "lucide-react";
 import { DashboardHeading } from "@/components/app-shell";
+import { CopyTextButton } from "@/components/copy-text-button";
 import { Button } from "@/components/ui/button";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 import type { UserRole } from "@/types";
@@ -30,9 +31,12 @@ export function EmailSupportPage({ role }: { role: UserRole }) {
             </a>
           </div>
 
-          <Button asChild className="mt-6 h-10 px-4">
-            <a href={SUPPORT_MAILTO}><Mail className="size-4" /> Email support</a>
-          </Button>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild className="h-10 px-4">
+              <a href={SUPPORT_MAILTO}><Mail className="size-4" /> Email support</a>
+            </Button>
+            <CopyTextButton text={SUPPORT_EMAIL} />
+          </div>
         </div>
 
         <aside className="h-fit border border-border bg-card p-6">

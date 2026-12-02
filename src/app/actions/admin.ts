@@ -326,6 +326,7 @@ export async function setUserActiveAction(formData: FormData): Promise<ActionRes
     const targetSnapshot = await ref.get();
     if (!targetSnapshot.exists) return { ok: false, error: "User not found." };
     const target = targetSnapshot.data()!;
+    if (target.deletionStartedAt) return { ok: false, error: "This account is being deleted." };
 
     if (target.role === "admin") {
       await requireAdminManager();

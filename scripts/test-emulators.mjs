@@ -16,7 +16,7 @@ import { PDFDocument } from "pdf-lib";
 import { assertEmulatorEnvironment, demoProject } from "../src/lib/firebase/emulator.ts";
 
 const origin = "http://127.0.0.1:3137";
-const screenshotDir = process.env.SCREENSHOT_DIR ?? ".superpowers/sdd/2026-12-03-account-deletion-and-export";
+const screenshotDir = process.env.SCREENSHOT_DIR;
 const env = {
   ...process.env,
   APP_ORIGIN: origin,
@@ -645,7 +645,7 @@ try {
     await page.goto(origin + "/student/account");
     return page;
   };
-  const snap = async (page, name) => { await page.waitForTimeout(500); await page.screenshot({ path: `${screenshotDir}/${name}.png` }); };
+  const snap = async (page, name) => { if (!process.env.SCREENSHOT_DIR) return; await page.waitForTimeout(500); await page.screenshot({ path: `${screenshotDir}/${name}.png` }); };
   await seedStudent("ui-delete");
   await seedStudent("ui-export");
 
@@ -695,7 +695,7 @@ try {
   await again.getByLabel("Email address").fill("ui-delete@example.edu");
   await again.getByLabel("Password", { exact: true }).fill(password);
   await again.getByRole("button", { name: "Sign in securely" }).click();
-  await again.getByRole("alert").first().waitFor();
+  await again.getByText("The email address or password is incorrect.").waitFor();
   assert.match(again.url(), /\/login/);
   console.log("Account screens: download, disabled confirm, wrong password, and real deletion passed.");
 
@@ -708,9 +708,11 @@ try {
   await rowFor("ui-half@example.edu").getByText("Deletion incomplete").waitFor();
   for (const email of ["student@example.edu", "employer@example.test"]) {
     await rowFor(email).getByRole("button", { name: /^Delete/ }).waitFor();
-    await rowFor(email).getByRole("button", { name: /^Download data/ }).waitFor();
+    await rowFor(email).getByRole("button", { name: /^Download .+ data$/ }).waitFor();
   }
-  assert.equal(await rowFor("admin@example.test").getByRole("button", { name: /^(Delete|Download data)/ }).count(), 0);
+  await adminUsers.setViewportSize({ width: 1440, height: 1500 });
+  await snap(adminUsers, "admin-users-1440");
+  assert.equal(await rowFor("admin@example.test").getByRole("button", { name: /^(Delete|Download)/ }).count(), 0);
   console.log("Admin Users page showed Delete and Download data only on student and employer rows, and flagged the half-deleted user.");
   console.log("NOT covered here: an admin deleting or exporting through the UI (the emulator admin uses an SMS second factor; reauthenticate supports TOTP only).");
 } finally {

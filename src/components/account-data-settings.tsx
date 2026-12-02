@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { signOut } from "firebase/auth";
-import { Download, LoaderCircle, Trash2 } from "lucide-react";
+import { Download, FileDown, LoaderCircle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { deleteAccountAction } from "@/app/actions/account";
@@ -32,6 +32,7 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState("");
+  const removedRow = useRef(false);
   const del = action === "delete";
   const whose = target ? `${target.name}'s` : "your";
   const title = del ? (target ? `Delete ${target.name}'s account` : "Delete my account") : (target ? `Download ${target.name}'s data` : "Download my data");
@@ -54,8 +55,9 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
     let token: string;
     try {
       token = await reauthenticate(String(data.get("password") ?? ""), needsCode ? String(data.get("otp") ?? "") : null);
-    } catch {
-      setError(needsCode ? "That password or authenticator code was not accepted. Check both and try again." : "That password was not accepted. Check it and try again.");
+    } catch (caught) {
+      const tooMany = caught && typeof caught === "object" && "code" in caught && caught.code === "auth/too-many-requests";
+      setError(tooMany ? "Too many attempts. Wait a few minutes and try again." : needsCode ? "That password or authenticator code was not accepted. Check both and try again." : "That password was not accepted. Check it and try again.");
       setBusy(false);
       return;
     }
@@ -74,6 +76,7 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
           return;
         }
         toast.success(`${target.name}'s account was deleted.`);
+        removedRow.current = true;
         setOpen(false);
         router.refresh();
       } else {
@@ -92,7 +95,7 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
         link.href = url;
         link.download = `careerhub-data-${new Date().toISOString().slice(0, 10)}.json`;
         link.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 0);
         toast.success(target ? `${target.name}'s data was downloaded.` : "Your data was downloaded.");
         setOpen(false);
       }
@@ -106,12 +109,19 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
   const Icon = del ? Trash2 : Download;
   return (
     <>
-      <Button type="button" variant={del ? "destructive" : "outline"} size={target ? "sm" : "lg"} className={triggerClassName} onClick={() => setOpen(true)}>
+      <Button type="button" variant={del ? "destructive" : "outline"} size={target ? "sm" : "lg"} className={triggerClassName} aria-label={target ? title : undefined} onClick={() => setOpen(true)}>
         <Icon className="size-4" /> {label}
       </Button>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg">
-          <form onSubmit={submit} className="grid gap-5">
+        <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg" finalFocus={() => {
+          if (!removedRow.current) return true;
+          // The row is gone, so focus lands on the page heading instead of a missing button.
+          const heading = document.querySelector("h1");
+          heading?.setAttribute("tabindex", "-1");
+          return heading;
+        }}>
+          <form onSubmit={submit} aria-busy={busy} className="grid gap-5">
+            <p role="status" className="sr-only">{busy ? "Working…" : ""}</p>
             <DialogHeader>
               <DialogTitle className="text-xl text-foreground">{title}</DialogTitle>
               <DialogDescription className="leading-6">
@@ -143,21 +153,19 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
             {del && (
               <div className="grid gap-2">
                 <Label htmlFor={`${id}-confirm`}>Type DELETE to confirm</Label>
-                <Input id={`${id}-confirm`} autoComplete="off" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
+                <Input id={`${id}-confirm`} autoComplete="off" value={confirm} onChange={(event) => setConfirm(event.target.value)} aria-describedby={!ready ? `${id}-why` : undefined} />
+                {!ready && <p id={`${id}-why`} className="text-xs text-muted-foreground">Type DELETE in capital letters to turn on the button.</p>}
               </div>
             )}
 
             {error && <p id={`${id}-error`} role="alert" className="text-sm text-destructive">{error}</p>}
 
-            <DialogFooter className="-mx-4 -mb-4 items-center sm:justify-between">
-              {del && !ready ? <p id={`${id}-why`} className="text-xs text-muted-foreground">The button turns on when you type DELETE in capitals.</p> : <span />}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button type="button" variant="outline" size="lg" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-                <Button type="submit" variant={del ? "destructive" : "default"} size="lg" disabled={busy || !ready} aria-describedby={del && !ready ? `${id}-why` : undefined}>
-                  {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Icon className="size-4" />}
-                  {busy ? "Working…" : label}
-                </Button>
-              </div>
+            <DialogFooter className="-mx-4 -mb-4">
+              <Button type="button" variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
+              <Button type="submit" variant={del ? "destructive" : "default"} size="lg" className="w-full sm:w-auto" disabled={busy || !ready} aria-describedby={del && !ready ? `${id}-why` : undefined}>
+                {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Icon className="size-4" />}
+                {busy ? "Working…" : label}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -169,8 +177,14 @@ export function DataActionDialog({ action, role, target, needsCode = false, trig
 export function AccountDataSettings({ role }: { role: "student" | "employer" }) {
   return (
     <section aria-labelledby="your-data-heading" className="border border-border bg-card p-6 sm:p-8">
-      <h2 id="your-data-heading" className="text-lg text-foreground">Your data</h2>
-      <div className="mt-5 grid gap-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center border border-border bg-muted text-foreground"><FileDown className="size-5" /></span>
+        <div>
+          <h2 id="your-data-heading" className="text-lg text-foreground">Your data</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Download a copy of your data or delete your account.</p>
+        </div>
+      </div>
+      <div className="mt-7 grid gap-4">
         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-sm leading-6 text-muted-foreground">Get a copy of your profile, documents, applications and messages.</p>
           <DataActionDialog action="download" role={role} triggerLabel="Download my data" />

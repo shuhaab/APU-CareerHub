@@ -37,7 +37,7 @@ function UsersTable({ users, currentAdminId, canManageAdmins, view = "all" }: {
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-3">
                     {awaitingApproval && user.accountActive && <ApproveEmployerButton employerId={user.id} />}
-                    {user.id !== currentAdminId && (user.role !== "admin" || canManageAdmins) && <SetUserActiveButton userId={user.id} active={user.accountStatusRequested ?? !user.accountActive} retry={user.accountStatusRequested !== undefined} />}
+                    {!user.deletionStartedAt && user.id !== currentAdminId && (user.role !== "admin" || canManageAdmins) && <SetUserActiveButton userId={user.id} active={user.accountStatusRequested ?? !user.accountActive} retry={user.accountStatusRequested !== undefined} />}
                     {(user.role === "student" || user.role === "employer") && <UserDataActions userId={user.id} name={user.fullName} role={user.role} />}
                     {!awaitingApproval && user.id === currentAdminId && <span className="text-xs font-medium text-muted-foreground">Current account</span>}
                     {!awaitingApproval && user.role === "admin" && user.id !== currentAdminId && !canManageAdmins && <span className="text-xs font-medium text-muted-foreground">Primary admin only</span>}

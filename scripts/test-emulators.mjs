@@ -450,7 +450,7 @@ try {
   const studentData = JSON.parse(studentText);
   assert.equal(studentData.profile.email, fixtureEmail("student"));
   assert.ok(studentData.documents.length > 0);
-  assert.equal(studentData.applications.length, 1);
+  assert.equal(studentData.applications.length, applied ? 2 : 1); // the earlier file race may have created a second application
   assert.equal(studentData.applications[0].statusHistory.length, 2);
   assert.deepEqual(studentData.applications[0].messages.map((m) => m.fromMe).sort(), [false, true]);
   assert.doesNotMatch(studentText, /internalNote|Synthetic confidential review note|storagePath/);
@@ -512,7 +512,7 @@ try {
   `));
   Object.assign(process.env, env);
   const { deleteAccount } = await import("../src/lib/account-delete.ts");
-  const throwaway = [["delete-student", "student"], ["delete-student2", "student"], ["delete-employer", "employer"], ["delete-boss", "employer"]];
+  const throwaway = [["delete-student", "student"], ["delete-student2", "student"], ["delete-employer", "employer"], ["delete-boss", "employer"], ["delete-partial", "student"], ["delete-bulk", "employer"]];
   for (const [uid, role] of throwaway) {
     const email = `${uid}@example.${role === "student" ? "edu" : "test"}`;
     await auth.createUser({ uid, email, password, emailVerified: true });
@@ -534,6 +534,11 @@ try {
   });
   await applicationFor("delete-app-s", "delete-job-s", "delete-student", "delete-boss", "submitted");
   await applicationFor("delete-app-e", "delete-job-e", "delete-student2", "delete-employer", "shortlisted");
+  await applicationFor("delete-app-p", "delete-job-s", "delete-partial", "delete-boss", "submitted");
+  await db.doc("applications/delete-app-p/messages/mine").set({ senderId: "delete-partial", text: "Partial question", createdAt: Timestamp.now() });
+  const bulk = db.batch();
+  for (let index = 0; index < 260; index++) bulk.set(db.doc(`applications/delete-bulk-${index}`), { employerId: "delete-bulk", studentId: "delete-nobody", currentStatus: "submitted" });
+  await bulk.commit();
   await db.doc("applications/delete-app-s/messages/mine").set({ senderId: "delete-student", text: "Student question", createdAt: Timestamp.now() });
   await db.doc("applications/delete-app-s/messages/theirs").set({ senderId: "delete-boss", text: "Employer answer", createdAt: Timestamp.now() });
   const deleted = (uid) => db.collection("auditLogs").where("entityId", "==", uid).where("action", "==", "user.deleted").get();
@@ -583,12 +588,39 @@ try {
   assert.equal((await deleted("delete-employer")).size, 1);
   assert.equal((await db.collection("applications/delete-app-e/statusHistory").get()).size, 1);
 
+  // 260 active applications are 520 writes: more than one batch.
+  await deleteAccount("delete-bulk", "admin");
+  const bulkLeft = (await db.collection("applications").where("employerId", "==", "delete-bulk").get()).docs;
+  assert.equal(bulkLeft.length, 260);
+  assert.ok(bulkLeft.every((application) => application.get("currentStatus") === "withdrawn"));
+  assert.equal((await db.collectionGroup("statusHistory").where("changedBy", "==", "admin").get()).docs.filter((entry) => entry.ref.path.startsWith("applications/delete-bulk-")).length, 260);
+  assert.equal((await db.doc("users/delete-bulk").get()).exists, false);
+
+  // A deletion that stopped after step 1 is finished by the next call.
+  await db.doc("users/delete-partial").update({ accountActive: false, deletionStartedAt: Timestamp.now() });
+  await auth.updateUser("delete-partial", { disabled: true });
+  await deleteAccount("delete-partial", "admin");
+  assert.equal((await db.doc("applications/delete-app-p").get()).get("studentDeleted"), true);
+  assert.equal((await db.doc("applications/delete-app-p/messages/mine").get()).get("text"), "Message removed");
+  assert.equal(await files("application-documents/delete-partial/"), 0);
+  assert.equal(await files("profile-pictures/delete-partial/"), 0);
+  assert.equal((await db.doc("users/delete-partial").get()).exists, false);
+  assert.equal((await deleted("delete-partial")).size, 1);
+  await assert.rejects(auth.getUser("delete-partial"), { code: "auth/user-not-found" });
+
   await deleteAccount("delete-never-existed", "admin");
   assert.equal((await deleted("delete-never-existed")).size, 0);
   await auth.createUser({ uid: "delete-orphan", email: "delete-orphan@example.edu", password });
   await auth.setCustomUserClaims("delete-orphan", { role: "student" });
   await deleteAccount("delete-orphan", "admin");
   await assert.rejects(auth.getUser("delete-orphan"), { code: "auth/user-not-found" });
+  await auth.createUser({ uid: "delete-roleless", email: "delete-roleless@example.edu", password });
+  await applicationFor("delete-app-r", "delete-job-s", "delete-roleless", "delete-boss", "submitted");
+  await applicationFor("delete-app-r2", "delete-job-s", "delete-nobody", "delete-roleless", "interview");
+  await deleteAccount("delete-roleless", "admin");
+  assert.equal((await db.doc("applications/delete-app-r").get()).get("studentDeleted"), true);
+  assert.equal((await db.doc("applications/delete-app-r2").get()).get("currentStatus"), "withdrawn");
+  await assert.rejects(auth.getUser("delete-roleless"), { code: "auth/user-not-found" });
   await auth.createUser({ uid: "delete-orphan-admin", email: "delete-orphan-admin@example.test", password });
   await auth.setCustomUserClaims("delete-orphan-admin", { role: "admin" });
   await assert.rejects(deleteAccount("delete-orphan-admin", "admin"), /Administrator/);

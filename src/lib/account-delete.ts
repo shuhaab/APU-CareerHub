@@ -2,12 +2,12 @@ import "server-only";
 import { FieldValue, type DocumentReference, type WriteBatch } from "firebase-admin/firestore";
 import { ACTIVE_STATUSES, DELETED_EMPLOYER, EMPLOYER_CLOSED_NOTE, MESSAGE_REMOVED, anonymisedApplicationFields, chunk } from "@/lib/account-data";
 import { getAdminAuth, getAdminDb, getAdminStorage } from "@/lib/firebase/admin";
-import { recordFileCleanupFailure } from "@/lib/files/audit";
 
 type Write = (batch: WriteBatch) => void;
 const missing = (error: unknown) => (error as { code?: string })?.code === "auth/user-not-found";
 
 // Every step skips work already done, so a failed deletion can be run again from the start.
+// Each queued write is exactly one Firestore operation, so chunking by 500 respects the batch limit.
 export async function deleteAccount(uid: string, actorId: string): Promise<void> {
   const db = getAdminDb();
   const auth = getAdminAuth();
@@ -32,6 +32,7 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
     }
   }
   if (role === "admin") throw new Error("Administrator accounts cannot be deleted.");
+  const orphan = !profile.exists && !role; // No profile and no role claim: clean up as both kinds.
 
   // 1. Lock the account first, so nobody can sign in or act while the rest runs.
   if (profile.exists) {
@@ -45,7 +46,7 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
   }
 
   // 2. Student: anonymise applications and remove their own messages.
-  if (role === "student") {
+  if (role === "student" || orphan) {
     const writes: Write[] = [];
     for (const application of (await db.collection("applications").where("studentId", "==", uid).get()).docs) {
       if (!application.get("studentDeleted")) writes.push((batch) => batch.update(application.ref, anonymisedApplicationFields()));
@@ -57,31 +58,26 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
   }
 
   // 3. Employer: close vacancies and end live applications.
-  if (role === "employer") {
+  if (role === "employer" || orphan) {
     const writes: Write[] = [];
     for (const job of (await db.collection("jobs").where("employerId", "==", uid).get()).docs) {
       const ended = job.get("status") === "closed" || job.get("status") === "archived";
       writes.push((batch) => batch.update(job.ref, { employerName: DELETED_EMPLOYER, ...(ended ? {} : { status: "closed", closedAt: FieldValue.serverTimestamp() }) }));
     }
-    for (const application of (await db.collection("applications").where("employerId", "==", uid).where("currentStatus", "in", [...ACTIVE_STATUSES]).get()).docs) {
-      writes.push((batch) => {
-        batch.update(application.ref, { currentStatus: "withdrawn", updatedAt: FieldValue.serverTimestamp() });
-        batch.create(application.ref.collection("statusHistory").doc(), {
-          previousStatus: application.get("currentStatus"), newStatus: "withdrawn", changedBy: actorId,
-          studentMessage: EMPLOYER_CLOSED_NOTE, internalNote: null, changedAt: FieldValue.serverTimestamp(),
-        });
-      });
+    for (const application of (await db.collection("applications").where("employerId", "==", uid).get()).docs) {
+      if (!ACTIVE_STATUSES.includes(application.get("currentStatus"))) continue;
+      writes.push((batch) => batch.update(application.ref, { currentStatus: "withdrawn", updatedAt: FieldValue.serverTimestamp() }));
+      writes.push((batch) => batch.create(application.ref.collection("statusHistory").doc(), {
+        previousStatus: application.get("currentStatus"), newStatus: "withdrawn", changedBy: actorId,
+        studentMessage: EMPLOYER_CLOSED_NOTE, internalNote: null, changedAt: FieldValue.serverTimestamp(),
+      }));
     }
     await commit(writes);
   }
 
-  // 4. Stored files. A failure is queued for cleanup and must not stop the deletion.
+  // 4. Stored files. A failure stops the deletion here; the account stays locked and a retry repeats this step.
   for (const prefix of [`application-documents/${uid}/`, `profile-pictures/${uid}/`]) {
-    try {
-      await getAdminStorage().bucket().deleteFiles({ prefix });
-    } catch {
-      await recordFileCleanupFailure(crypto.randomUUID(), prefix);
-    }
+    await getAdminStorage().bucket().deleteFiles({ prefix });
   }
 
   // 5. Document records.

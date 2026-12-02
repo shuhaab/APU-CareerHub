@@ -39,6 +39,7 @@ export interface UserProfile {
   accountStatusRequested?: boolean;
   createdAt?: string;
   updatedAt?: string;
+  deletionStartedAt?: string;
 }
 
 export interface Job {
@@ -105,6 +106,7 @@ export interface Application {
   submittedAt: string;
   currentStatus: ApplicationStatus;
   matchScore?: number;
+  studentDeleted?: boolean;
 }
 
 export interface StoredDocument {

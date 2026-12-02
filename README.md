@@ -38,6 +38,7 @@ No Firebase account is needed. Everything runs against local emulators with thro
 
    ```dotenv
    APP_ORIGIN=http://127.0.0.1:3000
+   NEXT_PUBLIC_SUPPORT_EMAIL=support@example.test
    FIREBASE_PROJECT_ID=demo-careerhub
    NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-careerhub
    NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=demo-careerhub.appspot.com
@@ -111,6 +112,12 @@ To report a security issue, please contact the maintainer privately rather than 
 ## Deploying
 
 Deployment is not set up in this repository. Before hosting it for real users, read [docs/v2-release.md](docs/v2-release.md) for the checks, Firebase configuration and rollback steps. `.env.example` lists every setting a real Firebase project needs.
+
+### Support address and email
+
+- `NEXT_PUBLIC_SUPPORT_EMAIL` is the address the support pages and footer show and link to with `mailto:`. It is required at build time.
+- Decision and application emails are sent through [Brevo](https://www.brevo.com). Create an account, verify a sender address, then set `BREVO_API_KEY` (a Brevo API key) and `EMAIL_FROM` (the verified sender).
+- If `BREVO_API_KEY` or `EMAIL_FROM` is missing, emails are skipped and the action still succeeds. Keep real values in the host's secret store, never in the repository.
 
 ## Documentation
 

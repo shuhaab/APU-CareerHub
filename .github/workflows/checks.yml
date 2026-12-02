@@ -26,9 +26,12 @@ jobs:
       - run: npm run build
         env:
           APP_ORIGIN: http://127.0.0.1:3137
+          NEXT_PUBLIC_SUPPORT_EMAIL: support@example.test
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm exec --yes --package=firebase-tools@15.28.2 -- npm run test:emulators
+        env:
+          NEXT_PUBLIC_SUPPORT_EMAIL: support@example.test
   secrets:
     runs-on: ubuntu-latest
     steps:

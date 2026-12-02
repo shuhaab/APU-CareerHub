@@ -205,7 +205,7 @@ On 29 August 2026, `npm run lint` completed without errors and the Firebase-conn
 | `/student/documents` | Upload, list, download, rename, and safely delete unused private CV/supporting documents |
 | `/student/profile` | Update academic/personal details and optionally upload, change, or remove a profile picture |
 | `/student/account` | Update basic account information and change password |
-| `/student/support` | Guidance plus an external Gmail link addressed to the configured support mailbox |
+| `/student/support` | Guidance plus a `mailto:` link addressed to the configured support mailbox |
 
 ### 6.3 Employer pages
 
@@ -220,7 +220,7 @@ On 29 August 2026, `npm run lint` completed without errors and the Firebase-conn
 | `/employer/applications/[id]` | Owner-only applicant profile, cover letter, authorized profile picture/CV access, and application-status decision form |
 | `/employer/profile` | Update department contact information and description |
 | `/employer/account` | Update account information and change password |
-| `/employer/support` | Role-specific support guidance and Gmail link |
+| `/employer/support` | Role-specific support guidance and `mailto:` link |
 
 ### 6.4 Administrator pages
 
@@ -232,7 +232,7 @@ On 29 August 2026, `npm run lint` completed without errors and the Firebase-conn
 | `/admin/applications` | Read-only cross-portal application overview |
 | `/admin/audit-logs` | Displays the 100 latest recorded security and operational actions |
 | `/admin/account` | Update administrator account information and change password |
-| `/admin/support` | Administrator-specific support guidance and Gmail link |
+| `/admin/support` | Administrator-specific support guidance and `mailto:` link |
 
 ### 6.5 API routes
 
@@ -455,8 +455,8 @@ The primary-administrator privilege is represented by `canManageAdmins: true` in
 ### UC-28 — Contact support
 
 - **Actor:** Any signed-in role.
-- **Flow:** Open the role's Help & support page; read guidance and safe-email reminders; follow the displayed link/button to Gmail addressed to `khanshuhaab1211@gmail.com`.
-- **Postcondition:** No in-portal support record is created; communication occurs in Gmail.
+- **Flow:** Open the role's Help & support page; read guidance and safe-email reminders; follow the displayed link/button to open a `mailto:` message addressed to the support address set in `NEXT_PUBLIC_SUPPORT_EMAIL`.
+- **Postcondition:** No in-portal support record is created; communication occurs in the user's own mail client.
 
 ---
 
@@ -975,7 +975,7 @@ The core authentication, database, storage, vacancy, application, dashboard, pro
 2. `withdrawn` is defined in the application model and Firestore rules, but there is no student withdrawal action or button.
 3. Administrators have a backend-authorized status action, but the current administrator application page is overview-only and provides no application detail/decision interface.
 4. Notifications are derived and live but cannot be marked read and have no persistent read/unread state.
-5. Support is an external Gmail workflow; there is no internal ticket collection, form, assignment, or support audit event from the current page.
+5. Support is an external email workflow; there is no internal ticket collection, form, assignment, or support audit event from the current page.
 
 ### 20.3 Security and quality improvement opportunities
 

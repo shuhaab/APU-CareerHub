@@ -4,11 +4,13 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { validPassword } from "@/lib/auth/policy";
 import { validId } from "@/lib/http/input";
+import { notifyUser, oneLine } from "@/lib/email";
 import { deadlineMillis } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
 import { canAdminArchiveVacancy, canAdminCloseVacancy } from "@/lib/vacancies/admin-status";
 import type { ActionResult } from "@/app/actions/applications";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 class AdminActionError extends Error {}
 
@@ -128,13 +130,17 @@ export async function approveEmployerAction(formData: FormData): Promise<ActionR
     const identity = await auth.getUser(employerId);
     if (!identity.emailVerified || identity.disabled) return { ok: false, error: "The employer must verify their email and have an active account." };
     if (identity.customClaims?.role !== "employer") await auth.setCustomUserClaims(employerId, { ...identity.customClaims, role: "employer" });
+    let approved = false;
     await db.runTransaction(async (tx) => {
+      approved = false; // the callback can be retried
       const current = (await tx.get(ref)).data();
       if (current?.requestedRole !== "employer" || current.role !== "employer" || current.accountActive !== true) throw new AdminActionError("Employer request not found.");
       if (current.approved === true) return;
+      approved = true;
       tx.update(ref, { approved: true, approvedBy: admin.uid, approvedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       tx.create(db.collection("auditLogs").doc(), { actorId: admin.uid, action: "employer.approved", entityType: "user", entityId: employerId, createdAt: FieldValue.serverTimestamp() });
     });
+    if (approved) after(() => notifyUser(employerId, "Your CareerHub employer account is approved", `You can now post vacancies.\n\nSign in:`, "/employer"));
     revalidatePath("/admin", "layout");
     return { ok: true, id: employerId };
   } catch {
@@ -149,15 +155,21 @@ export async function approveVacancyAction(formData: FormData): Promise<ActionRe
     if (!validId(jobId)) return { ok: false, error: "Vacancy not found." };
     const db = getAdminDb();
     const ref = db.collection("jobs").doc(jobId);
+    let job = undefined as { employerId: string; title: string } | undefined;
     const result = await db.runTransaction(async (batch): Promise<ActionResult> => {
       const snapshot = await batch.get(ref);
       if (!snapshot.exists || snapshot.data()?.status !== "pending_approval") return { ok: false, error: "Pending vacancy not found." };
       if (!(deadlineMillis(snapshot.data()?.applicationDeadline) > Date.now())) return { ok: false, error: "The deadline has passed. Reject the vacancy with a request to correct it." };
       batch.update(ref, { status: "published", publishedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       batch.create(db.collection("auditLogs").doc(), { actorId: admin.uid, action: "vacancy.published", entityType: "job", entityId: jobId, createdAt: FieldValue.serverTimestamp() });
+      job = { employerId: snapshot.get("employerId"), title: snapshot.get("title") };
       return { ok: true, id: jobId };
     });
     if (!result.ok) return result;
+    if (job) {
+      const { employerId, title } = job;
+      after(() => notifyUser(employerId, `${title} is now published`, `Your vacancy ${oneLine(title)} was approved and is now live.\n\nView it:`, `/employer/vacancies/${jobId}`));
+    }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");
     revalidatePath("/student", "layout");
@@ -178,9 +190,11 @@ export async function rejectVacancyAction(formData: FormData): Promise<ActionRes
     if (typeof reason !== "string" || !reason.trim() || reason.length > 1000) return { ok: false, error: "Enter a rejection reason up to 1,000 characters." };
     const db = getAdminDb();
     const ref = db.collection("jobs").doc(jobId);
+    let job = undefined as { employerId: string; title: string } | undefined;
     const result = await db.runTransaction(async (batch): Promise<ActionResult> => {
       const snapshot = await batch.get(ref);
       if (!snapshot.exists || snapshot.data()?.status !== "pending_approval") return { ok: false, error: "Pending vacancy not found." };
+      job = { employerId: snapshot.get("employerId"), title: snapshot.get("title") };
       batch.update(ref, {
         status: "rejected",
         rejectionReason: reason.trim(),
@@ -198,6 +212,10 @@ export async function rejectVacancyAction(formData: FormData): Promise<ActionRes
       return { ok: true, id: jobId };
     });
     if (!result.ok) return result;
+    if (job) {
+      const { employerId, title } = job;
+      after(() => notifyUser(employerId, `${title} needs changes`, `Your vacancy ${oneLine(title)} was not published.\n\nReason: ${oneLine(reason)}\n\nUpdate it:`, `/employer/vacancies/${jobId}`));
+    }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");
     return { ok: true, id: jobId };

@@ -126,6 +126,7 @@ const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", 
 });
 const emails = [];
 let partialLine = "";
+next.stdout.setEncoding("utf8");
 next.stdout.on("data", (chunk) => {
   process.stdout.write(chunk);
   const lines = (partialLine + chunk).split("\n");

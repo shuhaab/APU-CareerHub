@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isApplicationParticipant } from "@/lib/application-thread";
 import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
-import { appOrigin, validId } from "@/lib/http/input";
+import { validId } from "@/lib/http/input";
 import { notifyUser } from "@/lib/email";
 import { isVacancyOpen } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
@@ -83,7 +83,7 @@ export async function submitApplicationAction(formData: FormData): Promise<Actio
     if (!result.ok) return result;
     if (notice) {
       const { employerId, title } = notice;
-      after(() => notifyUser(employerId, `New application for ${title}`, `A student applied for ${title}.\n\nReview it: ${appOrigin() ?? ""}/employer/applications/${applicationId}`));
+      after(() => notifyUser(employerId, `New application for ${title}`, `A student applied for ${title}.\n\nReview it:`, `/employer/applications/${applicationId}`));
     }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");
@@ -151,7 +151,7 @@ export async function updateApplicationStatusAction(formData: FormData): Promise
     if (notice) {
       const { studentId, title } = notice;
       const label = applicationStatusLabels[newStatus];
-      after(() => notifyUser(studentId, `Your application for ${title}: ${label}`, `The status of your application for ${title} is now ${label}.\n\nView it: ${appOrigin() ?? ""}/student/applications/${applicationId}`));
+      after(() => notifyUser(studentId, `Your application for ${title}: ${label}`, `The status of your application for ${title} is now ${label}.\n\nView it:`, `/student/applications/${applicationId}`));
     }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");

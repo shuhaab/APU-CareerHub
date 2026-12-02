@@ -3,7 +3,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { validPassword } from "@/lib/auth/policy";
-import { appOrigin, validId } from "@/lib/http/input";
+import { validId } from "@/lib/http/input";
 import { notifyUser } from "@/lib/email";
 import { deadlineMillis } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
@@ -139,7 +139,7 @@ export async function approveEmployerAction(formData: FormData): Promise<ActionR
       tx.update(ref, { approved: true, approvedBy: admin.uid, approvedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       tx.create(db.collection("auditLogs").doc(), { actorId: admin.uid, action: "employer.approved", entityType: "user", entityId: employerId, createdAt: FieldValue.serverTimestamp() });
     });
-    if (approved) after(() => notifyUser(employerId, "Your CareerHub employer account is approved", `You can now post vacancies.\n\nSign in: ${appOrigin() ?? ""}/employer`));
+    if (approved) after(() => notifyUser(employerId, "Your CareerHub employer account is approved", `You can now post vacancies.\n\nSign in:`, "/employer"));
     revalidatePath("/admin", "layout");
     return { ok: true, id: employerId };
   } catch {
@@ -167,7 +167,7 @@ export async function approveVacancyAction(formData: FormData): Promise<ActionRe
     if (!result.ok) return result;
     if (job) {
       const { employerId, title } = job;
-      after(() => notifyUser(employerId, `${title} is now published`, `Your vacancy ${title} was approved and is now live.\n\nView it: ${appOrigin() ?? ""}/employer/vacancies/${jobId}`));
+      after(() => notifyUser(employerId, `${title} is now published`, `Your vacancy ${title} was approved and is now live.\n\nView it:`, `/employer/vacancies/${jobId}`));
     }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");
@@ -213,7 +213,7 @@ export async function rejectVacancyAction(formData: FormData): Promise<ActionRes
     if (!result.ok) return result;
     if (job) {
       const { employerId, title } = job;
-      after(() => notifyUser(employerId, `${title} needs changes`, `Your vacancy ${title} was not published.\n\nReason: ${reason.trim()}\n\nUpdate it: ${appOrigin() ?? ""}/employer/vacancies/${jobId}`));
+      after(() => notifyUser(employerId, `${title} needs changes`, `Your vacancy ${title} was not published.\n\nReason: ${reason.trim()}\n\nUpdate it:`, `/employer/vacancies/${jobId}`));
     }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");

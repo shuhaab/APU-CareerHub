@@ -803,7 +803,7 @@ These items are based on the current code and earlier testing. They should be tr
 1. **No artificial intelligence features:** CareerHub has no LLM, RAG, recommendation model, CV parser or machine-learning analytics. The Student recommendations are interface/data matching, not AI.
 2. **No relational database:** Do not describe Firestore collections as SQL tables or claim that foreign keys are enforced by the database.
 3. **No separate Express backend:** Next.js is both the frontend framework and server runtime for this project.
-4. **No internal support-ticket workflow:** Support pages open an external Gmail compose link. The source code does not create or manage a `supportRequests` record.
+4. **No internal support-ticket workflow:** Support pages open a `mailto:` link to the configured support address. The source code does not create or manage a `supportRequests` record.
 5. **No automatic email notification service:** Notifications shown in the interface are derived from current Firestore records; the project does not send recruitment email notifications.
 6. **Student withdrawal is incomplete:** `withdrawn` exists in the type/rule model, but there is no completed Student withdrawal control in the current interface.
 7. **Private review notes are not surfaced in a dedicated history interface:** `internalNote` is stored with a status-history record, but the current pages do not provide a complete interface for viewing previously saved private notes.

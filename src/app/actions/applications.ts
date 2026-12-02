@@ -8,7 +8,7 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { isApplicationParticipant } from "@/lib/application-thread";
 import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
 import { validId } from "@/lib/http/input";
-import { notifyUser } from "@/lib/email";
+import { notifyUser, oneLine } from "@/lib/email";
 import { isVacancyOpen } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
 import { applicationStatusLabels, reviewerApplicationTransitions } from "@/lib/application-status";
@@ -19,6 +19,7 @@ export type ActionResult = { ok: boolean; error?: string; id?: string; conflict?
 export async function submitApplicationAction(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireActionRole(["student"]);
+    await enforceRateLimit("application-submit", user.uid, 10);
     const jobId = formData.get("jobId");
     const documentId = formData.get("documentId");
     const rawLetter = formData.get("coverLetter");
@@ -83,14 +84,14 @@ export async function submitApplicationAction(formData: FormData): Promise<Actio
     if (!result.ok) return result;
     if (notice) {
       const { employerId, title } = notice;
-      after(() => notifyUser(employerId, `New application for ${title}`, `A student applied for ${title}.\n\nReview it:`, `/employer/applications/${applicationId}`));
+      after(() => notifyUser(employerId, `New application for ${title}`, `A student applied for ${oneLine(title)}.\n\nReview it:`, `/employer/applications/${applicationId}`));
     }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");
     revalidatePath("/admin", "layout");
     return { ok: true, id: applicationId };
-  } catch {
-    return { ok: false, error: "The application could not be submitted." };
+  } catch (error) {
+    return { ok: false, error: error instanceof RateLimitError ? error.message : "The application could not be submitted." };
   }
 }
 
@@ -151,7 +152,7 @@ export async function updateApplicationStatusAction(formData: FormData): Promise
     if (notice) {
       const { studentId, title } = notice;
       const label = applicationStatusLabels[newStatus];
-      after(() => notifyUser(studentId, `Your application for ${title}: ${label}`, `The status of your application for ${title} is now ${label}.\n\nView it:`, `/student/applications/${applicationId}`));
+      after(() => notifyUser(studentId, `Your application for ${title}: ${label}`, `The status of your application for ${oneLine(title)} is now ${label}.\n\nView it:`, `/student/applications/${applicationId}`));
     }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");

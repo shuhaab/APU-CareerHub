@@ -4,7 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { validPassword } from "@/lib/auth/policy";
 import { validId } from "@/lib/http/input";
-import { notifyUser } from "@/lib/email";
+import { notifyUser, oneLine } from "@/lib/email";
 import { deadlineMillis } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
 import { canAdminArchiveVacancy, canAdminCloseVacancy } from "@/lib/vacancies/admin-status";
@@ -132,6 +132,7 @@ export async function approveEmployerAction(formData: FormData): Promise<ActionR
     if (identity.customClaims?.role !== "employer") await auth.setCustomUserClaims(employerId, { ...identity.customClaims, role: "employer" });
     let approved = false;
     await db.runTransaction(async (tx) => {
+      approved = false; // the callback can be retried
       const current = (await tx.get(ref)).data();
       if (current?.requestedRole !== "employer" || current.role !== "employer" || current.accountActive !== true) throw new AdminActionError("Employer request not found.");
       if (current.approved === true) return;
@@ -167,7 +168,7 @@ export async function approveVacancyAction(formData: FormData): Promise<ActionRe
     if (!result.ok) return result;
     if (job) {
       const { employerId, title } = job;
-      after(() => notifyUser(employerId, `${title} is now published`, `Your vacancy ${title} was approved and is now live.\n\nView it:`, `/employer/vacancies/${jobId}`));
+      after(() => notifyUser(employerId, `${title} is now published`, `Your vacancy ${oneLine(title)} was approved and is now live.\n\nView it:`, `/employer/vacancies/${jobId}`));
     }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");
@@ -213,7 +214,7 @@ export async function rejectVacancyAction(formData: FormData): Promise<ActionRes
     if (!result.ok) return result;
     if (job) {
       const { employerId, title } = job;
-      after(() => notifyUser(employerId, `${title} needs changes`, `Your vacancy ${title} was not published.\n\nReason: ${reason.trim()}\n\nUpdate it:`, `/employer/vacancies/${jobId}`));
+      after(() => notifyUser(employerId, `${title} needs changes`, `Your vacancy ${oneLine(title)} was not published.\n\nReason: ${oneLine(reason)}\n\nUpdate it:`, `/employer/vacancies/${jobId}`));
     }
     revalidatePath("/admin", "layout");
     revalidatePath("/employer", "layout");

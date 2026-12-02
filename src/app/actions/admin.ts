@@ -326,7 +326,6 @@ export async function setUserActiveAction(formData: FormData): Promise<ActionRes
     const targetSnapshot = await ref.get();
     if (!targetSnapshot.exists) return { ok: false, error: "User not found." };
     const target = targetSnapshot.data()!;
-    if (target.deletionStartedAt) return { ok: false, error: "This account is being deleted." };
 
     if (target.role === "admin") {
       await requireAdminManager();
@@ -336,6 +335,7 @@ export async function setUserActiveAction(formData: FormData): Promise<ActionRes
     const sync = await db.runTransaction(async (transaction) => {
       const freshTarget = await transaction.get(ref);
       if (!freshTarget.exists) throw new AdminActionError("User not found.");
+      if (freshTarget.get("deletionStartedAt")) throw new AdminActionError("This account is being deleted.");
       if (freshTarget.get("role") === "admin" && admin.profile.canManageAdmins !== true) throw new AdminActionError("Only a primary administrator can manage this account.");
       const pending = freshTarget.get("accountStatusRequested");
       if (pending === active) return true;

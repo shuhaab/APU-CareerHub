@@ -122,8 +122,23 @@ for (const uid of [null, ...fixtures.map(([uid]) => uid)]) {
 console.log("Direct Firestore SDK/REST and Storage access denied for guests and all synthetic roles.");
 
 const next = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "127.0.0.1", "--port", "3137"], {
-  env: { ...env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "inherit", "inherit"],
+  env: { ...env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "pipe", "inherit"],
 });
+const emails = [];
+let partialLine = "";
+next.stdout.on("data", (chunk) => {
+  process.stdout.write(chunk);
+  const lines = (partialLine + chunk).split("\n");
+  partialLine = lines.pop();
+  emails.push(...lines.filter((line) => line.startsWith("[email]")));
+});
+// Emails go out after the response, so wait for the first match, then give a stray duplicate time to show up.
+const emailsTo = async (to, subject) => {
+  const find = () => emails.filter((line) => line.startsWith(`[email] to=${to} subject=${subject}`));
+  for (let attempt = 0; attempt < 40 && !find().length; attempt++) await delay(250);
+  await delay(1000);
+  return find();
+};
 let browser;
 try {
   for (let attempt = 0; ; attempt++) {
@@ -269,6 +284,7 @@ try {
   await adminHome.getByText("Employer access approved successfully.").waitFor();
   assert.equal((await db.doc("users/pending").get()).get("approved"), true);
   assert.equal((await db.collection("auditLogs").where("action", "==", "employer.approved").get()).size, 1);
+  assert.equal((await emailsTo(fixtureEmail("pending"), "Your CareerHub employer account is approved")).length, 1);
   await redirectedTo(await api("/employer", { headers: { Cookie: session.pending } }), "/login");
 
   await adminHome.goto(origin + "/admin/vacancies");
@@ -285,6 +301,9 @@ try {
   await Promise.all([adminHome, moderation2].map((page) => page.getByText(/is now published|has been rejected|Pending vacancy not found/).first().waitFor()));
   const decisions = await db.collection("auditLogs").where("entityId", "==", "pending").get();
   assert.equal(decisions.docs.filter((doc) => /^vacancy\./.test(doc.get("action"))).length, 1);
+  const published = await emailsTo(fixtureEmail("employer"), "Emulator Pending Vacancy is now published");
+  const rejected = await emailsTo(fixtureEmail("employer"), "Emulator Pending Vacancy needs changes");
+  assert.equal(published.length + rejected.length, 1);
   console.log("Interrupted employer approval recovered and competing moderation actions wrote one decision.");
 
 
@@ -330,6 +349,7 @@ try {
   assert.equal((await application.collection("statusHistory").get()).size, 1);
   assert.equal((await db.collection("auditLogs").where("action", "==", "application.submitted").get()).size, 1);
   assert.equal((await db.doc("jobs/open").get()).get("applicants"), 1);
+  assert.equal((await emailsTo(fixtureEmail("employer"), "New application for Emulator Lab Assistant")).length, 1);
   assert.equal((await student.request.delete(origin + "/api/documents/selected", { headers: { Origin: origin } })).status(), 409);
   const download = origin + "/api/documents/download?ownerId=student&documentId=selected&applicationId=open_student";
   assert.equal((await employer.request.get(download)).status(), 200);
@@ -398,6 +418,7 @@ try {
   await reviewer2.getByText(/This application changed/).waitFor();
   assert.equal(await reviewer2.getByLabel("Private review note").inputValue(), "Synthetic stale draft");
   assert.equal((await application.collection("statusHistory").get()).size, 2);
+  assert.equal((await emailsTo(fixtureEmail("student"), "Your application for Emulator Lab Assistant: Under review")).length, 1);
   const studentPayload = await (await api("/student/applications/open_student", { headers: { Cookie: session.student } })).text();
   assert.match(studentPayload, /Synthetic public review update/);
   assert.doesNotMatch(studentPayload, /Synthetic confidential review note|Synthetic stale draft|internalNote/);

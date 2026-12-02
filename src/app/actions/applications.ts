@@ -3,10 +3,12 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isApplicationParticipant } from "@/lib/application-thread";
 import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
-import { validId } from "@/lib/http/input";
+import { appOrigin, validId } from "@/lib/http/input";
+import { notifyUser } from "@/lib/email";
 import { isVacancyOpen } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
 import { applicationStatusLabels, reviewerApplicationTransitions } from "@/lib/application-status";
@@ -30,6 +32,7 @@ export async function submitApplicationAction(formData: FormData): Promise<Actio
     const applicationRef = db.collection("applications").doc(applicationId);
     const profileRef = db.collection("users").doc(user.uid);
     const documentRef = profileRef.collection("documents").doc(documentId);
+    let notice = undefined as { employerId: string; title: string } | undefined; // set inside the transaction
     const result = await db.runTransaction(async (batch): Promise<ActionResult> => {
       const [existing, vacancy, owner, selected] = await batch.getAll(applicationRef, jobRef, profileRef, documentRef);
       if (existing.exists) return { ok: false, id: applicationId, error: "You have already applied for this vacancy." };
@@ -74,9 +77,14 @@ export async function submitApplicationAction(formData: FormData): Promise<Actio
         createdAt: FieldValue.serverTimestamp(),
       });
       batch.update(jobRef, { applicants: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
+      notice = { employerId: job.employerId, title: job.title };
       return { ok: true, id: applicationId };
     });
     if (!result.ok) return result;
+    if (notice) {
+      const { employerId, title } = notice;
+      after(() => notifyUser(employerId, `New application for ${title}`, `A student applied for ${title}.\n\nReview it: ${appOrigin() ?? ""}/employer/applications/${applicationId}`));
+    }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");
     revalidatePath("/admin", "layout");
@@ -102,6 +110,7 @@ export async function updateApplicationStatusAction(formData: FormData): Promise
     const internalNote = rawNote.trim();
     const db = getAdminDb();
     const ref = db.collection("applications").doc(applicationId);
+    let notice = undefined as { studentId: string; title: string } | undefined;
     const result = await db.runTransaction(async (batch): Promise<ActionResult> => {
       const snapshot = await batch.get(ref);
       if (!snapshot.exists) return { ok: false, error: "Application not found." };
@@ -135,9 +144,15 @@ export async function updateApplicationStatusAction(formData: FormData): Promise
         metadata: { previousStatus: application.currentStatus, newStatus },
         createdAt: FieldValue.serverTimestamp(),
       });
+      notice = { studentId: application.studentId, title: application.jobTitle };
       return { ok: true, id: applicationId };
     });
     if (!result.ok) return result;
+    if (notice) {
+      const { studentId, title } = notice;
+      const label = applicationStatusLabels[newStatus];
+      after(() => notifyUser(studentId, `Your application for ${title}: ${label}`, `The status of your application for ${title} is now ${label}.\n\nView it: ${appOrigin() ?? ""}/student/applications/${applicationId}`));
+    }
     revalidatePath("/student", "layout");
     revalidatePath("/employer", "layout");
     revalidatePath("/admin", "layout");

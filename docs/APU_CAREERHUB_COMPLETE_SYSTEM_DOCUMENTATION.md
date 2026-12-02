@@ -153,7 +153,6 @@ On 29 August 2026, `npm run lint` completed without errors and the Firebase-conn
 |---|---|
 | `.env.example` | Safe template listing required Firebase Web SDK, Admin SDK, storage, and seed variables |
 | `.gitignore` | Prevents local dependencies, build output, secrets, and generated files from entering version control |
-| `AGENTS.md`, `CLAUDE.md` | Repository guidance for development tools |
 | `README.md` | Setup, Firebase configuration, sample-account seeding, security, and run instructions |
 | `package.json` / `package-lock.json` | Scripts, exact dependency graph, and project metadata |
 | `tsconfig.json` | Strict TypeScript configuration and `@/*` source alias |

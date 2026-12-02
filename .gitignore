@@ -45,5 +45,13 @@ firebase-debug*.log
 firestore-debug.log
 ui-debug.log
 
-# Impeccable local tool cache
-.impeccable/hook.cache.json
+# Local assistant and design-tool files
+/AGENTS.md
+/CLAUDE.md
+.impeccable/
+
+# Firebase CLI project alias (local deploy target only)
+/.firebaserc
+
+# graphify knowledge-graph output (generated)
+graphify-out/

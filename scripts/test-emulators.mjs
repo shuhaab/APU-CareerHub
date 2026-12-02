@@ -439,6 +439,40 @@ try {
   }
   console.log("Stale reviews preserved drafts, student responses omitted notes, and applicant filters worked.");
 
+  const freshToken = async (email) => (await authPost("v1/accounts:signInWithPassword", { email, password, returnSecureToken: true })).idToken;
+  const exportData = (uid, reauthToken, extra = {}) => api("/api/account/export", {
+    method: "POST", headers: { Cookie: session[uid], Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ reauthToken, ...extra }),
+  });
+  const studentExport = await exportData("student", await freshToken(fixtureEmail("student")));
+  assert.equal(studentExport.status, 200);
+  assert.match(studentExport.headers.get("content-disposition"), /^attachment; filename="careerhub-data-\d{4}-\d{2}-\d{2}\.json"$/);
+  const studentText = await studentExport.text();
+  const studentData = JSON.parse(studentText);
+  assert.equal(studentData.profile.email, fixtureEmail("student"));
+  assert.ok(studentData.documents.length > 0);
+  assert.equal(studentData.applications.length, 1);
+  assert.equal(studentData.applications[0].statusHistory.length, 2);
+  assert.deepEqual(studentData.applications[0].messages.map((m) => m.fromMe).sort(), [false, true]);
+  assert.doesNotMatch(studentText, /internalNote|Synthetic confidential review note|storagePath/);
+  const employerExport = await exportData("employer", await freshToken(fixtureEmail("employer")));
+  assert.equal(employerExport.status, 200);
+  const employerText = await employerExport.text();
+  assert.equal(JSON.parse(employerText).vacancies.find((v) => v.id === "open").applicationCount, 1);
+  assert.ok(!employerText.includes(fixtureEmail("student")));
+  assert.equal((await exportData("employer", await freshToken(fixtureEmail("student")))).status, 401);
+  assert.equal((await exportData("employer", await freshToken(fixtureEmail("employer")), { userId: "student" })).status, 403);
+  const adminChallenge = await authPost("v1/accounts:signInWithPassword", { email: "admin@example.test", password, returnSecureToken: true });
+  const adminFactor = await authPost("v2/accounts/mfaSignIn:start", { mfaPendingCredential: adminChallenge.mfaPendingCredential, mfaEnrollmentId: adminChallenge.mfaInfo[0].mfaEnrollmentId, phoneSignInInfo: {} });
+  const adminFresh = await authPost("v2/accounts/mfaSignIn:finalize", { mfaPendingCredential: adminChallenge.mfaPendingCredential, phoneVerificationInfo: await sms(adminFactor.phoneResponseInfo.sessionInfo) });
+  assert.equal((await exportData("admin", adminFresh.idToken, { userId: "admin" })).status, 403);
+  assert.equal((await exportData("admin", adminFresh.idToken, { userId: "nobody" })).status, 404);
+  const adminExport = await exportData("admin", adminFresh.idToken, { userId: "student" });
+  assert.equal(adminExport.status, 200);
+  assert.equal((await adminExport.json()).profile.email, fixtureEmail("student"));
+  const exported = await db.collection("auditLogs").where("action", "==", "user.data_exported").where("entityId", "==", "student").get();
+  assert.ok(exported.docs.some((doc) => doc.get("actorId") === "admin"));
+  console.log("Data export returned each person's own data, refused foreign tokens and admin targets, and audited the admin export.");
+
 
   await adminHome.goto(origin + "/admin/users");
   await adminHome.getByRole("row").filter({ hasText: "outside@example.edu" }).getByRole("button", { name: "Deactivate" }).click();

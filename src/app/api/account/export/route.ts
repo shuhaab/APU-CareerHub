@@ -2,14 +2,13 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { requireRole, type SessionUser } from "@/lib/auth/server";
 import { freshIdentity } from "@/lib/auth/fresh";
-import { exportDocument, exportProfile, exportStatusEntry, exportVacancy } from "@/lib/account-data";
+import { exportDocument, exportProfile, pick, exportStatusEntry, exportVacancy } from "@/lib/account-data";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { readJson, sameOrigin, validId } from "@/lib/http/input";
 import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
 
 const noStore = { "Cache-Control": "private, no-store" };
 const APPLICATION_FIELDS = ["jobId", "jobTitle", "department", "studentName", "studentNumber", "programme", "studentEmail", "studentPhone", "coverLetter", "documentId", "submittedAt", "currentStatus", "matchScore"];
-const pick = (src: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => src[k] !== undefined).map((k) => [k, src[k]]));
 // Firestore Timestamps become ISO strings; `this[key]` is the value before its own toJSON ran.
 const serialise = (data: unknown) => JSON.stringify(data, function (key, value) {
   const raw = (this as Record<string, unknown>)[key] as { toDate?: () => Date };

@@ -10,7 +10,7 @@ type Rec = Record<string, unknown>;
 
 const PRIVATE_PROFILE_KEYS = ["avatarStoragePath", "accountStatusRequested", "canManageAdmins", "mustChangePassword", "deletionStartedAt"];
 
-const pick = (src: Rec, keys: string[]): Rec => Object.fromEntries(keys.map((k) => [k, src[k]]));
+export const pick = (src: Rec, keys: string[]): Rec => Object.fromEntries(keys.map((k) => [k, src[k]]));
 
 export function exportProfile(profile: Rec): Rec {
   return Object.fromEntries(

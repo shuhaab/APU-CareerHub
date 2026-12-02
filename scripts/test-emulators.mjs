@@ -454,6 +454,7 @@ try {
   assert.equal(studentData.applications[0].statusHistory.length, 2);
   assert.deepEqual(studentData.applications[0].messages.map((m) => m.fromMe).sort(), [false, true]);
   assert.doesNotMatch(studentText, /internalNote|Synthetic confidential review note|storagePath/);
+  assert.equal((await exportData("student", "not-a-token")).status, 401);
   const employerExport = await exportData("employer", await freshToken(fixtureEmail("employer")));
   assert.equal(employerExport.status, 200);
   const employerText = await employerExport.text();

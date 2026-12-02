@@ -12,6 +12,10 @@ export const validPassword = (password: unknown): password is string =>
   typeof password === "string" && password.length >= 12 && password.length <= 128 &&
   /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password) && [...password].some((character) => passwordSymbols.includes(character));
 
+// Student self-registration is limited to education addresses (domain ending in .edu or .edu.my).
+export const studentEmail = (email: unknown): email is string =>
+  typeof email === "string" && /@(?:[a-z0-9-]+\.)+edu(?:\.my)?$/i.test(email);
+
 export function accessState(
   token: DecodedIdToken,
   profile: Record<string, unknown> | undefined,
@@ -24,7 +28,7 @@ export function accessState(
     const approvedAt = profile.approvedAt as { seconds?: number } | undefined;
     return approvedAt?.seconds !== undefined && token.iat <= approvedAt.seconds ? null : "employer";
   }
-  if (profile.role === "student") return "student";
+  if (profile.role === "student") return studentEmail(token.email) ? "student" : null;
   if (profile.role !== "admin") return null;
   if (profile.mustChangePassword === true) {
     const deadline = profile.onboardingExpiresAt;

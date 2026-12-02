@@ -1,0 +1,586 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T08:41:16+00:00",
+  "title": "Design System: CareerHub",
+  "extensions": {
+    "colorMeta": {
+      "photocopy-ink": {
+        "role": "primary",
+        "displayName": "Photocopy Ink",
+        "canonical": "#111111",
+        "oklch": "oklch(17.8% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "felt-green": {
+        "role": "secondary",
+        "displayName": "Felt Green",
+        "canonical": "#1F2B26",
+        "oklch": "oklch(27.6% 0.019 168)",
+        "tonalRamp": [
+          "#050D0A",
+          "#1C2823",
+          "#3A4540",
+          "#5B6460",
+          "#7E8481",
+          "#A2A6A4",
+          "#C7CAC9",
+          "#EDEFEE"
+        ]
+      },
+      "canary-stock": {
+        "role": "tertiary",
+        "displayName": "Canary Stock",
+        "canonical": "#F6E04B",
+        "oklch": "oklch(89.9% 0.163 101)",
+        "tonalRamp": [
+          "#0D0B02",
+          "#282518",
+          "#454332",
+          "#68623B",
+          "#8E8443",
+          "#B5A748",
+          "#DECB4B",
+          "#FFF170"
+        ]
+      },
+      "cyan-stock": {
+        "role": "tertiary",
+        "displayName": "Cyan Stock",
+        "canonical": "#7FD3E6",
+        "oklch": "oklch(82.0% 0.086 214)",
+        "tonalRamp": [
+          "#050D0E",
+          "#1E2729",
+          "#33464A",
+          "#46686F",
+          "#598B97",
+          "#6DB1C1",
+          "#86D8EA",
+          "#BAFBFF"
+        ]
+      },
+      "salmon-stock": {
+        "role": "tertiary",
+        "displayName": "Salmon Stock",
+        "canonical": "#F59E86",
+        "oklch": "oklch(78.1% 0.110 36)",
+        "tonalRamp": [
+          "#110907",
+          "#2E221F",
+          "#553B33",
+          "#7F554A",
+          "#AC7161",
+          "#DC8E79",
+          "#FFB29C",
+          "#FFDCC9"
+        ]
+      },
+      "lime-stock": {
+        "role": "tertiary",
+        "displayName": "Lime Stock",
+        "canonical": "#B9E07A",
+        "oklch": "oklch(85.6% 0.136 126)",
+        "tonalRamp": [
+          "#090D04",
+          "#22271C",
+          "#3E4533",
+          "#596743",
+          "#768B54",
+          "#94B166",
+          "#B3D977",
+          "#DBFDA7"
+        ]
+      },
+      "pin-red": {
+        "role": "status",
+        "displayName": "Pin Red",
+        "canonical": "#D7362B",
+        "oklch": "oklch(58.0% 0.199 29)",
+        "tonalRamp": [
+          "#1F0000",
+          "#4A0604",
+          "#7A1611",
+          "#AD281F",
+          "#DD4538",
+          "#F67B6B",
+          "#FFAB9D",
+          "#FFDBD0"
+        ]
+      },
+      "pin-amber": {
+        "role": "status",
+        "displayName": "Pin Amber",
+        "canonical": "#E8A317",
+        "oklch": "oklch(76.3% 0.155 77)",
+        "tonalRamp": [
+          "#110A02",
+          "#2E2313",
+          "#543E1A",
+          "#7D5A1E",
+          "#A9781E",
+          "#D7971A",
+          "#FBBD57",
+          "#FFE69A"
+        ]
+      },
+      "pin-grey": {
+        "role": "status",
+        "displayName": "Pin Grey",
+        "canonical": "#77766E",
+        "oklch": "oklch(56.4% 0.012 101)",
+        "tonalRamp": [
+          "#0B0B09",
+          "#262522",
+          "#43423D",
+          "#62615B",
+          "#84837B",
+          "#A6A59F",
+          "#CAC9C4",
+          "#EFEFEB"
+        ]
+      },
+      "tear-red": {
+        "role": "status",
+        "displayName": "Tear Red",
+        "canonical": "#B52A20",
+        "oklch": "oklch(50.8% 0.177 29)",
+        "tonalRamp": [
+          "#230000",
+          "#4D0000",
+          "#7C120C",
+          "#AE271E",
+          "#CC594B",
+          "#E5887A",
+          "#FBB5AA",
+          "#FFE2DB"
+        ]
+      },
+      "concrete-ground": {
+        "role": "neutral",
+        "displayName": "Concrete Ground",
+        "canonical": "#ECEBE6",
+        "oklch": "oklch(93.9% 0.007 97)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#838280",
+          "#A6A5A2",
+          "#CAC9C5",
+          "#EFEEEA"
+        ]
+      },
+      "panel-paper": {
+        "role": "neutral",
+        "displayName": "Panel Paper",
+        "canonical": "#F7F6F2",
+        "oklch": "oklch(97.3% 0.005 95)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424241",
+          "#616160",
+          "#838281",
+          "#A5A5A3",
+          "#CAC9C6",
+          "#EFEEEB"
+        ]
+      },
+      "sheet-white": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#E4E3DC",
+        "oklch": "oklch(91.5% 0.009 100)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252524",
+          "#424241",
+          "#61615F",
+          "#83827F",
+          "#A6A5A1",
+          "#CAC9C3",
+          "#F0EFE8"
+        ]
+      },
+      "keyline": {
+        "role": "neutral",
+        "displayName": "Keyline",
+        "canonical": "#B9B8B0",
+        "oklch": "oklch(78.1% 0.011 101)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252524",
+          "#424240",
+          "#62615D",
+          "#83827D",
+          "#A6A59E",
+          "#CAC9C2",
+          "#EFEFE9"
+        ]
+      },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#6E6D65",
+        "oklch": "oklch(53.3% 0.012 101)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262521",
+          "#43423D",
+          "#62615A",
+          "#83837B",
+          "#A6A59F",
+          "#CAC9C5",
+          "#EFEEEB"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "Track",
+        "canonical": "#CFCDC4",
+        "oklch": "oklch(84.7% 0.012 96)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252524",
+          "#424240",
+          "#62615E",
+          "#83827D",
+          "#A7A59E",
+          "#CBC9C0",
+          "#F0EFE7"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#4A4A45",
+        "oklch": "oklch(40.7% 0.008 107)",
+        "tonalRamp": [
+          "#0B0B09",
+          "#252522",
+          "#42423E",
+          "#61615D",
+          "#82837F",
+          "#A5A5A2",
+          "#C9C9C7",
+          "#EEEEED"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "#F4F3EE",
+        "oklch": "oklch(96.4% 0.007 97)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#838280",
+          "#A6A5A2",
+          "#CAC9C5",
+          "#EFEEEA"
+        ]
+      },
+      "felt-keyline": {
+        "role": "neutral",
+        "displayName": "Felt Keyline",
+        "canonical": "#4A5A52",
+        "oklch": "oklch(45.1% 0.024 164)",
+        "tonalRamp": [
+          "#070D0A",
+          "#1E2823",
+          "#38463F",
+          "#56655E",
+          "#79867F",
+          "#9EA8A3",
+          "#C4CBC7",
+          "#ECEFED"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Public home and jobs hero only; 48px on phones to 72px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dashboard page titles and public section headlines."
+      },
+      "flyer-title": {
+        "displayName": "Flyer Title",
+        "purpose": "Vacancy name on a flyer; two lines reserved."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings inside portals."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default UI text."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Department, pay, hours, next-step and applied-on lines."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status labels, captions, field hints; sentence case."
+      }
+    },
+    "shadows": [],
+    "borders": [
+      {
+        "name": "keyline",
+        "value": "1px solid #B9B8B0",
+        "purpose": "Structure on every panel, row and divider."
+      },
+      {
+        "name": "ink-outline",
+        "value": "2px solid #111111",
+        "purpose": "The one item that needs the user; button outlines."
+      },
+      {
+        "name": "tear-line",
+        "value": "2px dashed #111111",
+        "purpose": "Flyer tear-off strip and its tab dividers."
+      },
+      {
+        "name": "field-edge",
+        "value": "1px solid #6E6D65",
+        "purpose": "Input borders (5.2:1 on white)."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-light",
+        "value": "outline: 3px solid #111111; outline-offset: 2px",
+        "purpose": "Focus on light surfaces."
+      },
+      {
+        "name": "focus-felt",
+        "value": "outline: 3px solid #F6E04B; outline-offset: 2px",
+        "purpose": "Focus inside felt-green surfaces (.dark-surface)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Colour transitions on hover and focus (Tailwind default)."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px)",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "durations 0.01ms",
+        "purpose": "prefers-reduced-motion: reduce removes animation and transitions; smooth scroll only without it."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-black square button for the one primary action in a region.",
+      "html": "<button class=\"ds-btn-primary\">Find a job</button>",
+      "css": ".ds-btn-primary{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 24px;border:2px solid var(--primary,#111111);border-radius:0;background:var(--primary,#111111);color:var(--primary-foreground,#FFFFFF);font-size:14px;font-weight:700;cursor:pointer;transition:background-color .15s,border-color .15s,transform .15s}.ds-btn-primary:hover{background:rgba(17,17,17,.85);border-color:rgba(17,17,17,.85)}.ds-btn-primary:focus-visible{outline: 3px solid var(--ring, #111111); outline-offset: 2px;}.ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action: transparent with a 2px ink border.",
+      "html": "<button class=\"ds-btn-outline\">View all jobs</button>",
+      "css": ".ds-btn-outline{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:inline-flex;align-items:center;height:44px;padding:0 24px;border:2px solid var(--foreground,#111111);border-radius:0;background:transparent;color:var(--foreground,#111111);font-size:14px;font-weight:700;cursor:pointer;transition:background-color .15s}.ds-btn-outline:hover{background:var(--muted,#E4E3DC)}.ds-btn-outline:focus-visible{outline: 3px solid var(--ring, #111111); outline-offset: 2px;}.ds-btn-outline:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Outlined in Tear Red at rest, filled only on hover, set apart from safe actions.",
+      "html": "<div class=\"ds-destructive-row\"><button class=\"ds-btn-outline-sm\">Review</button><button class=\"ds-btn-destructive\">Reject vacancy</button></div>",
+      "css": ".ds-destructive-row{display:flex;align-items:center;gap:12px}.ds-btn-outline-sm{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; height:32px;padding:0 10px;border:2px solid #111111;border-radius:0;background:transparent;color:#111111;font-size:14px;font-weight:700}.ds-btn-destructive{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; height:32px;padding:0 10px;border:2px solid var(--destructive,#B52A20);border-radius:0;background:transparent;color:var(--destructive,#B52A20);font-size:14px;font-weight:700;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn-destructive:hover{background:var(--destructive,#B52A20);color:#FFFFFF}.ds-btn-destructive:focus-visible{outline: 3px solid var(--ring, #111111); outline-offset: 2px;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "White square field with a Field Edge border; ink border and outline on focus.",
+      "html": "<label class=\"ds-field\"><span>Search job title or department</span><input class=\"ds-input\" placeholder=\"Job title, department, or skill\"></label>",
+      "css": ".ds-field{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:grid;gap:4px;font-size:14px;font-weight:700;color:#111111}.ds-input{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; height:44px;padding:4px 10px;border:1px solid var(--input,#6E6D65);border-radius:0;background:#FFFFFF;color:#111111;font-size:14px;font-weight:400;transition:border-color .15s}.ds-input::placeholder{color:var(--muted-foreground,#4A4A45)}.ds-input:focus-visible{border-color:#111111;outline: 3px solid var(--ring, #111111); outline-offset: 2px;}.ds-input[aria-invalid=true]{border-color:#B52A20}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "64px felt-green frame with brand, role pages and the current page as a canary tab.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#\">CareerHub</a><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Overview</a><a href=\"#\">Find jobs</a><a href=\"#\">My applications</a><a href=\"#\">Documents</a></nav><button class=\"ds-menu\" aria-label=\"Open dashboard navigation\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg></button></header>",
+      "css": ".ds-topbar{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:flex;align-items:center;gap:8px;height:64px;padding:0 32px;background:#1F2B26;color:#F4F3EE}.ds-brand{font-stretch: 75%; font-variation-settings: 'wdth' 75; font-weight: 800; letter-spacing: -0.01em; font-size:24px;line-height:1;color:#F4F3EE;text-decoration:none;margin-right:40px}.ds-nav{display:flex;gap:4px}.ds-nav a{padding:8px 12px;font-size:14px;color:rgba(244,243,238,.85);text-decoration:none;white-space:nowrap;transition:background-color .15s}.ds-nav a:hover{background:rgba(255,255,255,.1);color:#F4F3EE}.ds-nav a[aria-current=page]{background:#F6E04B;color:#111111;font-weight:700}.ds-nav a:focus-visible,.ds-menu:focus-visible,.ds-brand:focus-visible{outline:3px solid #F6E04B;outline-offset:2px}.ds-menu{margin-left:auto;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:0;background:transparent;color:#F4F3EE}.ds-menu:hover{background:rgba(255,255,255,.1)}@media (max-width:1023px){.ds-nav{display:none}}@media (min-width:1024px){.ds-menu{display:none}}"
+    },
+    {
+      "name": "Status Pins",
+      "kind": "chip",
+      "refersTo": "pin-red",
+      "description": "Push-pin dot plus word: red action needed, amber in progress, grey waiting, hollow ended, ink active.",
+      "html": "<ul class=\"ds-pins\"><li><i class=\"ds-pin ds-red\"></i>Interview</li><li><i class=\"ds-pin ds-amber\"></i>Under review</li><li><i class=\"ds-pin ds-grey\"></i>Submitted</li><li><i class=\"ds-pin ds-hollow\"></i>Withdrawn</li><li><i class=\"ds-pin ds-ink\"></i>Active</li></ul>",
+      "css": ".ds-pins{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; list-style:none;margin:0;padding:0;display:grid;gap:10px}.ds-pins li{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#111111}.ds-pin{width:12px;height:12px;border-radius:9999px;flex-shrink:0;box-sizing:border-box}.ds-red{background:#D7362B}.ds-amber{background:#E8A317}.ds-grey{background:#77766E}.ds-hollow{border:2px solid #4A4A45}.ds-ink{background:#111111}"
+    },
+    {
+      "name": "Vacancy Flyer",
+      "kind": "custom",
+      "refersTo": "flyer",
+      "description": "Signature component: stock-paper flyer with fixed slots, deadline bar and dashed tear-off strip.",
+      "html": "<article class=\"ds-flyer\"><div class=\"ds-flyer-body\"><p class=\"ds-flyer-dept\">Library · Part-time</p><h3 class=\"ds-flyer-title\"><a href=\"#\">Library Assistant</a></h3><dl class=\"ds-flyer-slots\"><div><dt>Pay</dt><dd>RM 9 per hour</dd></div><div><dt>Hours</dt><dd>12 hours per week</dd></div></dl><p class=\"ds-flyer-close\">Closes 11 Dec 2026</p><div class=\"ds-flyer-bar\"><i style=\"width:33%\"></i></div></div><div class=\"ds-flyer-strip\"><a class=\"ds-flyer-apply\" href=\"#\">Apply</a><span>10 days left</span><span>2 openings</span></div></article>",
+      "css": ".ds-flyer{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:flex;flex-direction:column;max-width:340px;border:1px solid #111111;background:#7FD3E6;color:#111111}.ds-flyer-body{padding:16px}.ds-flyer-dept{margin:0;font-size:13px;font-weight:600}.ds-flyer-title{font-stretch: 75%; font-variation-settings: 'wdth' 75; font-weight: 800; letter-spacing: -0.01em; margin:4px 0 0;font-size:26px;line-height:1.1}.ds-flyer-title a{color:inherit;text-decoration:none}.ds-flyer-title a:hover{text-decoration:underline}.ds-flyer-slots{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin:12px 0 0;font-size:13px}.ds-flyer-slots dd{margin:0;font-weight:700}.ds-flyer-close{margin:12px 0 0;font-size:12px;font-weight:600}.ds-flyer-bar{margin-top:4px;height:6px;background:rgba(17,17,17,.2)}.ds-flyer-bar i{display:block;height:100%;background:#111111}.ds-flyer-strip{display:flex;min-height:48px;border-top:2px dashed #111111;font-size:13px;font-weight:600}.ds-flyer-strip>*{flex:1;display:flex;align-items:center;justify-content:center}.ds-flyer-strip>*+*{border-left:2px dashed #111111}.ds-flyer-apply{flex:1.2;background:#111111;color:#FFFFFF;font-size:14px;font-weight:800;text-decoration:none;transition:background-color .15s}.ds-flyer-apply:hover{background:rgba(17,17,17,.85)}.ds-flyer a:focus-visible{outline: 3px solid var(--ring, #111111); outline-offset: 2px;}"
+    },
+    {
+      "name": "Applied Flyer (torn tab)",
+      "kind": "custom",
+      "refersTo": "flyer-tab-torn",
+      "description": "After applying, the Apply tab is gone; its slot shows the ground and the application's pin.",
+      "html": "<article class=\"ds-flyer2\"><div class=\"ds-flyer2-body\"><p class=\"ds-flyer2-dept\">Library · Temporary</p><h3 class=\"ds-flyer2-title\">Open Day Guide</h3></div><div class=\"ds-flyer2-strip\"><span class=\"ds-torn\"><i class=\"ds-pin2\"></i>Under review</span><span>22 days left</span><span>6 openings</span></div></article>",
+      "css": ".ds-flyer2{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:flex;flex-direction:column;max-width:340px;border:1px solid #111111;background:#F59E86;color:#111111}.ds-flyer2-body{padding:16px}.ds-flyer2-dept{margin:0;font-size:13px;font-weight:600}.ds-flyer2-title{font-stretch: 75%; font-variation-settings: 'wdth' 75; font-weight: 800; letter-spacing: -0.01em; margin:4px 0 0;font-size:26px;line-height:1.1}.ds-flyer2-strip{display:flex;min-height:48px;border-top:2px dashed #111111;font-size:13px;font-weight:600}.ds-flyer2-strip>*{flex:1;display:flex;align-items:center;justify-content:center}.ds-flyer2-strip>*+*{border-left:2px dashed #111111}.ds-torn{flex:1.2;gap:8px;background:#ECEBE6;font-size:12px}.ds-pin2{width:12px;height:12px;border-radius:9999px;background:#E8A317}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Panel Paper with a 1px keyline; the next-step variant is white with a 2px ink outline.",
+      "html": "<div class=\"ds-panels\"><a class=\"ds-row\" href=\"#\"><b>Research Data Helper</b><span>Awaiting department review</span></a><a class=\"ds-row ds-row-next\" href=\"#\"><b>Library Assistant</b><span class=\"ds-next\">Interview stage — check the application for details</span></a></div>",
+      "css": ".ds-panels{font-family: 'Archivo Variable', 'Avenir Next', 'Segoe UI', sans-serif; display:grid;gap:8px;max-width:520px}.ds-row{display:grid;gap:2px;padding:16px;border:1px solid #B9B8B0;background:#F7F6F2;color:#111111;text-decoration:none;transition:background-color .15s}.ds-row:hover{background:#E4E3DC}.ds-row b{font-size:14px}.ds-row span{font-size:13px;color:#4A4A45}.ds-row-next{border:2px solid #111111;background:#FFFFFF}.ds-row .ds-next{color:#B52A20;font-weight:600}.ds-row:focus-visible{outline: 3px solid var(--ring, #111111); outline-offset: 2px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Campus Noticeboard",
+    "overview": "CareerHub is a corridor noticeboard rendered as software. The ground is pale concrete, the working surfaces are near-white panels held by 1px keylines, and the only loud colour belongs to paper: vacancies are coloured flyers pinned to the board, and applying means tearing off a tab from a dashed strip at the flyer's foot. Above it all runs a felt-green bar, the board's frame, carrying the brand, the role's pages, and the current page as a canary tab.\n\nEverything is square, flat and photocopied: ink-black buttons, outlined secondaries, condensed Archivo headings at 75% width and weight 800, plain Archivo body text. Depth is never simulated; hierarchy comes from ink weight (1px keyline versus 2px ink border), from paper colour, and from the felt frame. Status is a push-pin dot with a word beside it, never a coloured pill. The system refuses the category default of a white SaaS sidebar app with grey stat cards and blue badges.\n\nDensity is operational. Lists are tight (8px between rows), sections breathe (32px), and every role, student, department or administrator, gets the same frame and the same vocabulary on a phone as on a desk.",
+    "keyCharacteristics": [
+      "Felt-green top bar, concrete ground, near-white panels with 1px keylines.",
+      "Square corners everywhere; round only for pins, avatars and step markers.",
+      "Paper stocks (canary, cyan, salmon, lime) live on flyers; canary alone also marks \"you are here\" and \"needs you\".",
+      "Push-pin status vocabulary: red, amber, grey, hollow, ink.",
+      "No shadows. Emphasis is a 2px ink outline.",
+      "Archivo throughout; headings condensed to 75% width at weight 800."
+    ],
+    "rules": [
+      {
+        "name": "The Paper Ration Rule",
+        "body": "Cyan, salmon and lime appear only as flyer paper. Canary may also mark the current place (active nav tab), what needs the user (attention flags), and the single primary action on a felt surface. Nothing else gets a stock colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pin Never Speaks Alone Rule",
+        "body": "A status pin is always followed by its word (Submitted, Under review, Interview). Colour carries the category; the label carries the meaning. Amber in particular is too light to stand on its own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Red Rule",
+        "body": "Words in red use Tear Red (#B52A20); Pin Red (#D7362B) is reserved for dots.",
+        "section": "colors"
+      },
+      {
+        "name": "The Condensed Headline Rule",
+        "body": "Every h1 to h6, the brand mark and big metric numbers are Archivo at 75% width, weight 800, tracking -0.01em. Body text is never condensed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "No uppercase kickers or tracked eyebrows. The line above a page title is a plain date-and-context line in Graphite at 14px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Touch Floor Rule",
+        "body": "Below 768px every button, input and nav link is at least 44px tall and wide. Above it, controls may be compact (32px buttons) but keep 24px minimum targets.",
+        "section": "layout"
+      },
+      {
+        "name": "The Ink Outline Rule",
+        "body": "Emphasis is a 2px Photocopy Ink border, never a shadow or a glow. Use it once per list: the next-step application row, the first item in an approval queue, the required-action banner.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Board Rule",
+        "body": "If it is a surface or a control, its corners are square. If it is round, it is a pin or a person.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Torn Tab Rule",
+        "body": "Applying is tearing a tab: an applied vacancy keeps its flyer and loses the Apply tab, replaced by the application's pin. Never show a disabled Apply button.",
+        "section": "components"
+      },
+      {
+        "name": "The Set-Apart Destructive Rule",
+        "body": "Destructive actions are outlined, never filled at rest, and never sit flush against a safe action.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do frame every surface with the 64px felt-green bar (#1F2B26) and set content on concrete (#ECEBE6) with Panel Paper (#F7F6F2) panels and 1px Keyline (#B9B8B0) borders.",
+      "Do set headings in Archivo at 75% width, weight 800, tracking -0.01em, and body text in Archivo at normal width.",
+      "Do show status as a push-pin dot followed by its word, using the red / amber / grey / hollow / ink mapping.",
+      "Do give every vacancy the flyer: stock paper, fixed slots, deadline bar, dashed tear-off strip with Apply, days left and openings left.",
+      "Do mark the one item that needs the user with a 2px ink outline on white, and the current page with a canary tab.",
+      "Do show limits as numbers (documents n of 20, openings left, days left).",
+      "Do keep destructive actions outlined in Tear Red (#B52A20) and set apart."
+    ],
+    "donts": [
+      "Don't build a white SaaS sidebar app with grey stat cards and blue badges.",
+      "Don't round corners on surfaces or controls; radius is for pins and people only.",
+      "Don't add shadows, glows or blur for depth.",
+      "Don't use cyan, salmon or lime outside flyers, or canary outside flyers, the current tab, attention flags and the felt-surface primary action.",
+      "Don't put status in coloured pills, or let a pin stand without its label.",
+      "Don't set red words in Pin Red (#D7362B); use Tear Red.",
+      "Don't add uppercase kickers or tracked eyebrows above headings.",
+      "Don't fill a destructive button at rest or place it flush beside a safe action."
+    ]
+  }
+}

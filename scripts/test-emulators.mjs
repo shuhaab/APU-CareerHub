@@ -59,8 +59,10 @@ const fixtures = [
   ["disabled", "student", "student", false, true],
   ["unverified", "student", "student", true, true, false],
 ];
+// Student access requires an education address on every request.
+const fixtureEmail = (uid) => `${uid}@example.${fixtures.find(([id]) => id === uid)[1] === "student" ? "edu" : "test"}`;
 for (const [uid, role, claim, accountActive, approved, emailVerified = true] of fixtures) {
-  const email = `${uid}@example.test`;
+  const email = fixtureEmail(uid);
   await auth.createUser({ uid, email, password, emailVerified });
   await auth.setCustomUserClaims(uid, { role: claim });
   await db.collection("users").doc(uid).set({ role, accountActive, approved, email, ...(uid === "pending" ? { requestedRole: "employer" } : {}), fullName: `Test ${uid}`, createdAt: Timestamp.now() });
@@ -95,7 +97,7 @@ for (const uid of [null, ...fixtures.map(([uid]) => uid)]) {
   const sdk = initializeApp(client, uid ?? "guest");
   const sdkAuth = getAuth(sdk);
   connectAuthEmulator(sdkAuth, `http://${env.FIREBASE_AUTH_EMULATOR_HOST}`, { disableWarnings: true });
-  if (uid) tokens[uid] = await (await signInWithEmailAndPassword(sdkAuth, `${uid}@example.test`, password)).user.getIdToken();
+  if (uid) tokens[uid] = await (await signInWithEmailAndPassword(sdkAuth, fixtureEmail(uid), password)).user.getIdToken();
   const firestore = getFirestore(sdk);
   connectFirestoreEmulator(firestore, ...endpoint("FIRESTORE_EMULATOR_HOST"));
   const storage = getStorage(sdk);
@@ -199,11 +201,14 @@ try {
   const valid = new FormData();
   valid.set("file", new Blob([bytes], { type: "application/pdf" }), "cv.pdf");
   assert.equal((await api("/api/documents/upload", { method: "POST", headers: { Cookie: session.student, Origin: origin }, body: valid })).status, 200);
-  const registered = await authPost("v1/accounts:signUp", { email: "registration@example.test", password, returnSecureToken: true });
-  const registration = (role) => api("/api/register-profile", {
+  const registered = await authPost("v1/accounts:signUp", { email: "registration@example.edu", password, returnSecureToken: true });
+  const registration = (role, idToken = registered.idToken) => api("/api/register-profile", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken: registered.idToken, fullName: "Synthetic registration", requestedRole: role, studentId: "TEST123", programme: "Test programme" }),
+    body: JSON.stringify({ idToken, fullName: "Synthetic registration", requestedRole: role, studentId: "TEST123", programme: "Test programme" }),
   });
+  const nonEdu = await authPost("v1/accounts:signUp", { email: "registration@example.test", password, returnSecureToken: true });
+  assert.equal((await registration("student", nonEdu.idToken)).status, 403);
+  assert.equal((await db.doc(`users/${nonEdu.localId}`).get()).exists, false);
   assert.equal((await registration("admin")).status, 400);
   assert.equal((await registration("student")).status, 200);
   await auth.setCustomUserClaims(registered.localId, null); // Simulate the profile having persisted without the claim.
@@ -229,7 +234,7 @@ try {
   const guest = await context();
   const login = await guest.newPage();
   await login.goto(origin + "/login");
-  await login.getByLabel("Email address").fill("outside@example.test");
+  await login.getByLabel("Email address").fill("outside@example.edu");
   await login.getByLabel("Password", { exact: true }).fill(password);
   await login.getByRole("button", { name: "Sign in securely" }).click();
   await login.waitForURL("**/student");
@@ -413,7 +418,7 @@ try {
 
 
   await adminHome.goto(origin + "/admin/users");
-  await adminHome.getByRole("row").filter({ hasText: "outside@example.test" }).getByRole("button", { name: "Deactivate" }).click();
+  await adminHome.getByRole("row").filter({ hasText: "outside@example.edu" }).getByRole("button", { name: "Deactivate" }).click();
   await adminHome.getByText("Account deactivated successfully.").waitFor();
   assert.equal((await auth.getUser("outside")).disabled, true);
   const revokedByProfile = await api("/student", { headers: { Cookie: session.outside } });
@@ -422,6 +427,19 @@ try {
   const burst = await Promise.all(Array.from({ length: 6 }, () => exchange(tokens.disabled)));
   assert.ok(burst.some((response) => response.status === 429 && response.headers.get("retry-after") === "60"));
   console.log("A burst crossed the shared per-account session limit and returned Retry-After.");
+  assert.equal((await api("/api/session", { method: "DELETE", headers: { Cookie: session.otheremployer, Origin: origin } })).status, 200);
+  await redirectedTo(await api("/employer", { headers: { Cookie: session.otheremployer } }), "/login");
+  console.log("Signing out revoked the session cookie on the server.");
+  const studentDocuments = db.collection("users/student/documents");
+  const existing = (await studentDocuments.count().get()).data().count;
+  await Promise.all(Array.from({ length: Math.max(0, 20 - existing) }, (_, index) => studentDocuments.doc(`quota${index}`).set({ ownerId: "student", applicationId: "profile", originalName: "cv.pdf", contentType: "application/pdf", size: bytes.length, storagePath: `application-documents/student/profile/quota${index}-cv.pdf` })));
+  const storedBefore = (await bucket.getFiles({ prefix: "application-documents/student/" }))[0].length;
+  const overQuota = new FormData();
+  overQuota.set("file", new Blob([bytes], { type: "application/pdf" }), "cv.pdf");
+  assert.equal((await api("/api/documents/upload", { method: "POST", headers: { Cookie: session.student, Origin: origin }, body: overQuota })).status, 409);
+  assert.equal((await studentDocuments.count().get()).data().count, Math.max(existing, 20));
+  assert.equal((await bucket.getFiles({ prefix: "application-documents/student/" }))[0].length, storedBefore);
+  console.log("The 20-document quota refused a new upload and kept no stored file.");
 } finally {
   await browser?.close();
   next.kill();

@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { validPassword } from "@/lib/auth/policy";
+import { studentEmail, validPassword } from "@/lib/auth/policy";
 import { getFirebaseAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -86,6 +86,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         setPhoneVerificationId(undefined);
         await exchangeSession(user);
       } else if (mode === "register") {
+        if (role === "student" && !studentEmail(email)) throw new Error("Students must register with a .edu or .edu.my email address.");
         if (!validPassword(password)) throw new Error("Use 12–128 characters with uppercase, lowercase, a number, and a symbol.");
         let user;
         try {
@@ -134,7 +135,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   if (resolver) return <form className="grid gap-4" onSubmit={handleSubmit}>
-    <h1 className="text-2xl font-semibold">Verify your sign-in</h1>
+    <h1 className="text-4xl">Verify your sign-in</h1>
     <Label htmlFor="login-code">{phoneVerificationId ? "Local SMS code" : "Authenticator code"}</Label>
     {phoneVerificationId && <p className="text-sm">Use the SMS code printed in the Terminal running your Firebase emulators.</p>}
     <Input id="login-code" name="otp" pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" required />
@@ -144,7 +145,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   </form>;
 
   if (verification) return <div className="grid gap-4">
-    <h1 className="text-2xl font-semibold">Verify your email</h1>
+    <h1 className="text-4xl">Verify your email</h1>
     <p>Open the verification link in your inbox. Then continue to your account.</p>
     {errorMessage && <p role="alert" className="text-destructive">{errorMessage}</p>}
     <Button disabled={loading} onClick={async () => {
@@ -165,27 +166,26 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="w-full">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{mode === "login" ? "Welcome back" : "Join CareerHub"}</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground">{mode === "login" ? "Sign in to your portal" : "Create your account"}</h1>
+        <h1 className="text-4xl text-foreground">{mode === "login" ? "Sign in to your portal" : "Create your account"}</h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {mode === "login" ? "Use your registered email to continue." : "Use a valid email address to create your secured portal account."}
+          {mode === "login" ? "Use your registered email to continue." : role === "student" ? "Use your .edu or .edu.my email address to create your secured portal account." : "Use a valid email address to create your secured portal account."}
         </p>
       </div>
 
       {!configured && (
-        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+        <div className="mt-6 border border-foreground bg-canary p-4 text-sm leading-6 text-foreground">
           <strong>Configuration required:</strong> Add the Firebase web and Admin SDK credentials before using authentication.
         </div>
       )}
 
       {mode === "register" && (
         <div className="mt-6">
-          <Label className="mb-3 block">I am registering as</Label>
-          <RadioGroup value={role} onValueChange={(value) => setRole((value ?? "student") as "student" | "employer")} className="grid grid-cols-2 gap-3">
-            <Label htmlFor="student-role" className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${role === "student" ? "border-primary bg-rose-50" : "border-border bg-card"}`}>
-              <RadioGroupItem value="student" id="student-role" /><GraduationCap className="size-5 text-primary" /><span className="font-semibold">Student</span>
+          <Label id="role-label" className="mb-3 block">I am registering as</Label>
+          <RadioGroup aria-labelledby="role-label" value={role} onValueChange={(value) => setRole((value ?? "student") as "student" | "employer")} className="grid grid-cols-2 gap-3">
+            <Label htmlFor="student-role" className={`flex min-h-11 cursor-pointer items-center gap-3 border-2 p-4 transition ${role === "student" ? "border-foreground bg-canary" : "border-border bg-card"}`}>
+              <RadioGroupItem value="student" id="student-role" /><GraduationCap className="size-5" /><span className="font-semibold">Student</span>
             </Label>
-            <Label htmlFor="employer-role" className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${role === "employer" ? "border-input bg-muted" : "border-border bg-card"}`}>
+            <Label htmlFor="employer-role" className={`flex min-h-11 cursor-pointer items-center gap-3 border-2 p-4 transition ${role === "employer" ? "border-foreground bg-cyan-stock" : "border-border bg-card"}`}>
               <RadioGroupItem value="employer" id="employer-role" /><Building2 className="size-5 text-foreground" /><span className="font-semibold">Employer</span>
             </Label>
           </RadioGroup>
@@ -197,8 +197,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {mode === "register" && (
           <div className="grid gap-2"><Label htmlFor="fullName">Full name</Label><div className="relative"><UserRound className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="fullName" name="fullName" required className="h-11 pl-10" placeholder="Your full name" /></div></div>
         )}
-        <div className="grid gap-2"><Label htmlFor="email">Email address</Label><div className="relative"><Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required className="h-11 pl-10" placeholder="student1@example.com" /></div></div>
-        <div className="grid gap-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{mode === "login" && <button type="button" className="-my-2 inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline md:min-h-0" onClick={async () => { const email = (document.getElementById("email") as HTMLInputElement | null)?.value.trim(); if (!email) return toast.error("Enter your email address first."); if (!configured) return toast.error("Firebase authentication has not been configured."); try { await sendPasswordResetEmail(getFirebaseAuth(), email); } catch { /* Do not disclose account existence. */ } toast.success("If the address has an account, you will receive a password reset email."); }}>Forgot password?</button>}</div><div className="relative"><LockKeyhole className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="password" name="password" type="password" minLength={mode === "register" ? 12 : undefined} maxLength={128} required className="h-11 pl-10" placeholder={mode === "register" ? "At least 12 characters" : "Your password"} autoComplete={mode === "login" ? "current-password" : "new-password"} /></div></div>
+        <div className="grid gap-2"><Label htmlFor="email">Email address</Label><div className="relative"><Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="email" name="email" type="email" required className="h-11 pl-10" placeholder="student1@mail.apu.edu.my" /></div></div>
+        <div className="grid gap-2"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{mode === "login" && <button type="button" className="-my-2 inline-flex min-h-11 items-center text-xs font-bold text-foreground underline underline-offset-4 md:min-h-0" onClick={async () => { const email = (document.getElementById("email") as HTMLInputElement | null)?.value.trim(); if (!email) return toast.error("Enter your email address first."); if (!configured) return toast.error("Firebase authentication has not been configured."); try { await sendPasswordResetEmail(getFirebaseAuth(), email); } catch { /* Do not disclose account existence. */ } toast.success("If the address has an account, you will receive a password reset email."); }}>Forgot password?</button>}</div><div className="relative"><LockKeyhole className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="password" name="password" type="password" minLength={mode === "register" ? 12 : undefined} maxLength={128} required className="h-11 pl-10" placeholder={mode === "register" ? "At least 12 characters" : "Your password"} autoComplete={mode === "login" ? "current-password" : "new-password"} aria-describedby={mode === "register" ? "password-hint" : undefined} /></div>{mode === "register" && <p id="password-hint" className="text-xs text-muted-foreground">Use 12–128 characters with uppercase, lowercase, a number, and a symbol.</p>}</div>
         {mode === "register" && role === "student" && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2"><Label htmlFor="studentId">Student ID</Label><Input id="studentId" name="studentId" required placeholder="TP076241" /></div>
@@ -208,17 +208,17 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {mode === "register" && role === "employer" && (
           <div className="grid gap-2"><Label htmlFor="department">APU department</Label><Input id="department" name="department" required placeholder="Student Services" /><p className="text-xs text-muted-foreground">Employer access requires administrator approval.</p></div>
         )}
-        <Button type="submit" disabled={loading || !configured} className="mt-2 h-11 bg-primary text-primary-foreground hover:bg-primary-hover">
+        <Button type="submit" disabled={loading || !configured} className="mt-2 h-11">
           {loading ? "Please wait…" : mode === "login" ? "Sign in securely" : "Create account"}<ArrowRight className="size-4" />
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {mode === "login" ? "New to CareerHub?" : "Already have an account?"}{" "}
-        <Link href={mode === "login" ? "/register" : "/login"} className="font-semibold text-primary hover:underline">{mode === "login" ? "Create an account" : "Sign in"}</Link>
+        <Link href={mode === "login" ? "/register" : "/login"} className="inline-flex min-h-11 items-center font-bold text-foreground underline underline-offset-4">{mode === "login" ? "Create an account" : "Sign in"}</Link>
       </p>
 
-      <div className="mt-7 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 text-emerald-600" /> Protected with Firebase Authentication</div>
+      <div className="mt-7 flex items-center justify-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4" /> Protected with Firebase Authentication</div>
     </div>
   );
 }

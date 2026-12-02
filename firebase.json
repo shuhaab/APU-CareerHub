@@ -1,18 +1,4 @@
 {
-  "apphosting": [
-    {
-      "backendId": "apu-careerhub",
-      "rootDir": ".",
-      "ignore": [
-        "node_modules",
-        ".git",
-        ".env",
-        ".env.*",
-        "firebase-debug.log",
-        "firebase-debug.*.log"
-      ]
-    }
-  ],
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"

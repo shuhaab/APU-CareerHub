@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { validId } from "@/lib/http/input";
+import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
 import { deadlineMillis, vacancyDeadline } from "@/lib/vacancies/deadline";
 import { requireActionRole } from "@/lib/auth/server";
 import type { ActionResult } from "@/app/actions/applications";
@@ -85,9 +86,10 @@ function revalidateVacancies() {
   revalidatePath("/admin", "layout");
 }
 
-export async function createVacancyAction(formData: FormData): Promise<ActionResult> {
+async function createVacancyAction(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireActionRole(["employer"]);
+    await enforceRateLimit("vacancy-create", user.uid, 10);
     const fields = vacancyFields(formData);
     const intent = formData.get("intent");
     if (intent !== "submit" && intent !== "draft") return { ok: false, error: "Select a vacancy action." };
@@ -109,12 +111,12 @@ export async function createVacancyAction(formData: FormData): Promise<ActionRes
     });
     revalidateVacancies();
     return { ok: true, id: ref.id };
-  } catch {
-    return { ok: false, error: "The vacancy could not be created." };
+  } catch (error) {
+    return { ok: false, error: error instanceof RateLimitError ? error.message : "The vacancy could not be created." };
   }
 }
 
-export async function updateVacancyAction(formData: FormData): Promise<ActionResult> {
+async function updateVacancyAction(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireActionRole(["employer"]);
     const jobId = text(formData, "jobId");

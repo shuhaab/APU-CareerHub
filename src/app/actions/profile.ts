@@ -7,6 +7,7 @@ import type { ActionResult } from "@/app/actions/applications";
 import { hasVerifiedSecondFactor, recentSignIn, validPassword } from "@/lib/auth/policy";
 import { requireActionRole } from "@/lib/auth/server";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+import { enforceRateLimit } from "@/lib/http/rate-limit";
 
 function text(formData: FormData, key: string, max: number) {
   const value = formData.get(key);
@@ -17,6 +18,7 @@ function text(formData: FormData, key: string, max: number) {
 
 export async function updateProfileAction(formData: FormData): Promise<void> {
   const user = await requireActionRole(["student", "employer", "admin"]);
+  await enforceRateLimit("profile-update", user.uid, 10);
   const fullName = text(formData, "fullName", 120);
   if (fullName.length < 2) throw new Error("A valid full name is required.");
 
@@ -58,6 +60,7 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
 
 export async function updateAccountSettingsAction(formData: FormData): Promise<void> {
   const user = await requireActionRole(["student", "employer", "admin"]);
+  await enforceRateLimit("account-settings", user.uid, 10);
   const fullName = text(formData, "fullName", 120);
   if (fullName.length < 2) throw new Error("A valid full name is required.");
 

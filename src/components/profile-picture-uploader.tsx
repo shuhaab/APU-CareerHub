@@ -20,6 +20,7 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
   const [selected, setSelected] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -33,8 +34,9 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
 
   function selectPicture(file?: File) {
     if (!file) return;
-    if (!allowedTypes.has(file.type)) return toast.error("Choose a JPG, PNG, or WebP image.");
-    if (file.size > maximumSize) return toast.error("The profile picture must be 3 MB or smaller.");
+    setError("");
+    if (!allowedTypes.has(file.type)) return setError("Choose a JPG, PNG, or WebP image.");
+    if (file.size > maximumSize) return setError("The profile picture must be 3 MB or smaller.");
     setSelected(file);
     setPreviewUrl(URL.createObjectURL(file));
   }
@@ -42,6 +44,7 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
   async function uploadPicture() {
     if (!selected) return;
     setBusy("upload");
+    setError("");
     try {
       const form = new FormData();
       form.set("file", selected);
@@ -51,8 +54,8 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
       resetSelection();
       toast.success("Profile picture updated.");
       router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The profile picture could not be uploaded.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "The profile picture could not be uploaded.");
     } finally {
       setBusy(null);
     }
@@ -61,14 +64,15 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
   async function removePicture() {
     if (!window.confirm("Remove your profile picture? Your initials will be shown instead.")) return;
     setBusy("remove");
+    setError("");
     try {
       const response = await fetch("/api/profile/avatar", { method: "DELETE" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Removal failed.");
       toast.success("Profile picture removed.");
       router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The profile picture could not be removed.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "The profile picture could not be removed.");
     } finally {
       setBusy(null);
     }
@@ -83,10 +87,12 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(event) => selectPicture(event.target.files?.[0])}
       />
       <div className="relative mx-auto w-fit">
-        <Avatar className="size-24 ring-4 ring-slate-100">
+        <Avatar className="size-24 border-2 border-foreground">
           {picture && <AvatarImage src={picture} alt={`${fullName}'s profile picture`} />}
           <AvatarFallback className="bg-muted text-2xl font-bold text-foreground">{initials}</AvatarFallback>
         </Avatar>
@@ -94,7 +100,7 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={busy !== null}
-          className="absolute -bottom-1 -right-1 grid size-11 place-items-center rounded-full border-2 border-white bg-primary text-primary-foreground shadow-md transition hover:bg-sidebar focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/30 disabled:opacity-60 sm:size-9"
+          className="absolute -bottom-1 -right-1 grid size-11 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground transition hover:bg-foreground/85 disabled:opacity-60 sm:size-9"
           aria-label={avatarUrl ? "Choose a new profile picture" : "Choose a profile picture"}
         >
           <Camera className="size-4" />
@@ -102,11 +108,12 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
       </div>
 
       <p className="mt-4 text-sm font-semibold text-foreground">Profile picture</p>
+      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
       <p className="mt-1 text-xs leading-5 text-muted-foreground">Optional · JPG, PNG, or WebP · Up to 3 MB</p>
 
       {selected ? (
         <div className="mt-4 grid gap-2">
-          <Button type="button" onClick={uploadPicture} disabled={busy !== null} className="bg-primary text-primary-foreground hover:bg-sidebar">
+          <Button type="button" onClick={uploadPicture} disabled={busy !== null}>
             {busy === "upload" ? <LoaderCircle className="size-4 animate-spin" /> : <UploadCloud className="size-4" />}
             {busy === "upload" ? "Uploading…" : "Upload picture"}
           </Button>
@@ -118,7 +125,7 @@ export function ProfilePictureUploader({ avatarUrl, fullName, initials }: {
             <Camera className="size-4" /> {avatarUrl ? "Change picture" : "Choose picture"}
           </Button>
           {avatarUrl && (
-            <Button type="button" variant="ghost" onClick={removePicture} disabled={busy !== null} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+            <Button type="button" variant="destructive" onClick={removePicture} disabled={busy !== null}>
               {busy === "remove" ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
               {busy === "remove" ? "Removing…" : "Remove picture"}
             </Button>

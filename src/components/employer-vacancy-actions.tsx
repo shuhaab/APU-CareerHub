@@ -43,7 +43,7 @@ export function EmployerVacancyActions({ jobId, title, status }: { jobId: string
         {(status === "draft" || status === "rejected") && <DropdownMenuItem render={<Link href={`/employer/vacancies/${jobId}/edit`} />}><FilePenLine /> Edit details</DropdownMenuItem>}
         {(status === "draft" || status === "rejected") && <DropdownMenuItem onClick={() => updateStatus("submit")}><Send /> Submit for approval</DropdownMenuItem>}
         {(status === "published" || status === "closed") && <DropdownMenuItem render={<Link href="/employer/applications" />}><ClipboardList /> View applications</DropdownMenuItem>}
-        {status === "published" && <DropdownMenuItem variant="destructive" onClick={() => updateStatus("close")}><LockKeyhole /> Close vacancy</DropdownMenuItem>}
+        {status === "published" && <DropdownMenuItem variant="destructive" className="mt-3 border border-destructive" onClick={() => updateStatus("close")}><LockKeyhole /> Close vacancy</DropdownMenuItem>}
         {status === "pending_approval" && <DropdownMenuItem disabled><LoaderCircle /> Awaiting administrator approval</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>

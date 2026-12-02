@@ -1,42 +1,39 @@
 import Link from "next/link";
-import { ArrowUpRight, BriefcaseBusiness, Clock3, MapPin, WalletCards } from "lucide-react";
-import type { PublicJob } from "@/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/status-badge";
+import type { ApplicationStatus, PublicJob } from "@/types";
 
-const departmentColors: Record<string, string> = {
-  "APU Library": "bg-rose-50 text-rose-700 ring-rose-100",
-  "Marketing & Communications": "bg-violet-50 text-violet-700 ring-violet-100",
-  "Technology Services": "bg-sky-50 text-sky-700 ring-sky-100",
-  "Student Affairs": "bg-amber-50 text-amber-700 ring-amber-100",
-  "School of Computing": "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  "Academic Support Centre": "bg-indigo-50 text-indigo-700 ring-indigo-100",
-};
+const stocks = ["bg-canary", "bg-cyan-stock", "bg-salmon", "bg-lime"];
 
-export function JobCard({ job, compact = false }: { job: PublicJob; compact?: boolean }) {
+function daysLeft(deadline: string) {
+  // The deadline is a Kuala Lumpur date string; pin the zone so server and browser agree (this card also renders in a client component).
+  const end = Date.parse(`${deadline} 23:59:59 GMT+0800`);
+  return Number.isNaN(end) ? null : Math.max(0, Math.ceil((end - Date.now()) / 86_400_000));
+}
+
+// stockIndex (list position) keeps neighbouring flyers on different paper; the id hash is the fallback.
+export function JobCard({ job, compact = false, stockIndex, appliedStatus }: { job: PublicJob; compact?: boolean; stockIndex?: number; appliedStatus?: ApplicationStatus }) {
+  const stock = stocks[(stockIndex ?? [...job.id].reduce((sum, char) => sum + char.charCodeAt(0), 0)) % stocks.length];
+  const days = daysLeft(job.deadline);
   return (
-    <article className="group flex h-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-[0_12px_40px_rgba(35,52,92,0.05)] transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_18px_55px_rgba(35,52,92,0.11)] sm:p-6">
-      <div className="flex min-w-0 items-start justify-between gap-4">
-        <span className={`grid size-11 place-items-center rounded-xl ring-1 ${departmentColors[job.department] ?? "bg-muted text-foreground ring-slate-100"}`}>
-          <BriefcaseBusiness className="size-5" />
-        </span>
-        <Badge variant="secondary" className="max-w-[70%] rounded-full bg-muted text-muted-foreground">{job.employmentType}</Badge>
+    <article className={`flex h-full min-w-0 max-w-full flex-col border border-foreground text-foreground ${stock}`}>
+      <div className="min-w-0 flex-1 p-4">
+        <p className="min-h-5 text-[13px] font-semibold [overflow-wrap:anywhere]">{job.department} · {job.employmentType}</p>
+        <h3 className="mt-1 line-clamp-2 min-h-14 break-words text-[26px] leading-[1.1] [overflow-wrap:anywhere]"><Link href={`/jobs/${job.id}`} className="hover:underline">{job.title}</Link></h3>
+        {!compact && <p className="mt-2 line-clamp-2 break-words text-sm leading-5 [overflow-wrap:anywhere]">{job.description}</p>}
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+          <div className="min-w-0"><dt>Pay</dt><dd className="font-bold [overflow-wrap:anywhere]">{job.compensation}</dd></div>
+          <div className="min-w-0"><dt>Hours</dt><dd className="font-bold [overflow-wrap:anywhere]">{job.hoursPerWeek}</dd></div>
+          <div className="col-span-2 min-w-0"><dt className="sr-only">Location</dt><dd className="[overflow-wrap:anywhere]">{job.location}</dd></div>
+        </dl>
+        <p className="mt-3 text-xs font-semibold">Closes {job.deadline}</p>
+        {days !== null && <div className="mt-1 h-1.5 bg-foreground/20" aria-hidden="true"><i className="block h-full bg-foreground" style={{ width: `${Math.min(days, 30) / 30 * 100}%` }} /></div>}
       </div>
-      <div className="mt-5 min-w-0 flex-1">
-        <p className="break-words text-xs font-semibold uppercase tracking-[0.15em] text-primary [overflow-wrap:anywhere]">{job.department}</p>
-        <h3 className="mt-2 break-words text-xl font-bold tracking-tight text-foreground group-hover:text-primary [overflow-wrap:anywhere]">{job.title}</h3>
-        {!compact && <p className="mt-3 line-clamp-2 break-words text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">{job.description}</p>}
-        <div className="mt-5 grid gap-2.5 text-sm text-muted-foreground">
-          <span className="flex min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]"><MapPin className="size-4 shrink-0 text-muted-foreground" />{job.location}</span>
-          <span className="flex min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]"><WalletCards className="size-4 shrink-0 text-muted-foreground" />{job.compensation}</span>
-          <span className="flex min-w-0 items-center gap-2 break-words [overflow-wrap:anywhere]"><Clock3 className="size-4 shrink-0 text-muted-foreground" />Apply by {job.deadline}</span>
-        </div>
-      </div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5">
-        <span className="min-w-0 break-words text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]">Posted {job.postedAt}</span>
-        <Button variant="ghost" size="sm" asChild className="-mr-2 text-foreground hover:bg-rose-50 hover:text-primary">
-          <Link href={`/jobs/${job.id}`}>View role <ArrowUpRight className="size-4" /></Link>
-        </Button>
+      <div className="flex min-h-12 border-t-2 border-dashed border-foreground text-[13px] font-semibold">
+        {appliedStatus
+          ? <span className="flex flex-[1.2] items-center justify-center bg-background"><StatusBadge status={appliedStatus} /></span>
+          : <Link href={`/jobs/${job.id}/apply`} className="flex flex-[1.2] items-center justify-center bg-foreground text-sm font-extrabold text-primary-foreground hover:bg-foreground/85">Apply<span className="sr-only">: {job.title}</span></Link>}
+        {days !== null && <span className="flex flex-1 items-center justify-center border-l-2 border-dashed border-foreground">{days} {days === 1 ? "day" : "days"} left</span>}
+        {job.openings > 0 && <span className="flex flex-1 items-center justify-center border-l-2 border-dashed border-foreground">{job.openings} {job.openings === 1 ? "opening" : "openings"}</span>}
       </div>
     </article>
   );

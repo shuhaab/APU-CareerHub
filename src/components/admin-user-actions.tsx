@@ -31,7 +31,7 @@ export function ApproveEmployerButton({ employerId }: { employerId: string }) {
   }
 
   return (
-    <Button type="button" size="sm" onClick={approveEmployer} disabled={busy} className="bg-primary text-primary-foreground">
+    <Button type="button" size="sm" onClick={approveEmployer} disabled={busy}>
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : <UserCheck className="size-4" />}
       {busy ? "Approving…" : "Approve employer"}
     </Button>
@@ -64,7 +64,7 @@ export function SetUserActiveButton({ userId, active, retry }: { userId: string;
   }
 
   return (
-    <Button type="button" size="sm" variant="outline" onClick={updateAccountStatus} disabled={busy}>
+    <Button type="button" size="sm" variant={active ? "outline" : "destructive"} onClick={updateAccountStatus} disabled={busy}>
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : active ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}
       {busy ? "Updating…" : retry ? "Retry account change" : active ? "Activate" : "Deactivate"}
     </Button>

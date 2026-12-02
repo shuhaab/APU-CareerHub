@@ -30,17 +30,17 @@ export function ApplicationThread({ applicationId, path, thread, olderView }: {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [router, draft, pending]);
 
-  return <section aria-labelledby="thread-title" className="grid gap-4 rounded-2xl border bg-card p-6">
+  return <section aria-labelledby="thread-title" className="grid gap-4 border border-border bg-card p-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id="thread-title" className="text-lg font-semibold">Private conversation</h2>
       <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>Refresh messages</Button>
     </div>
     <div className="flex gap-4">
-      {thread.older && <Link className="text-primary underline" href={`${path}?before=${thread.older}`} scroll={false}>Older messages</Link>}
-      {olderView && <Link className="text-primary underline" href={path} scroll={false}>Latest messages</Link>}
+      {thread.older && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`${path}?before=${thread.older}`} scroll={false}>Older messages</Link>}
+      {olderView && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={path} scroll={false}>Latest messages</Link>}
     </div>
     {thread.messages.length ? <ol className="grid gap-2">
-      {thread.messages.map((message) => <li key={message.id} className="rounded-xl border bg-background p-3">
+      {thread.messages.map((message) => <li key={message.id} className="border border-border bg-background p-3">
         <div className="flex flex-wrap gap-2 text-sm"><strong>{message.senderRole}</strong><time className="text-muted-foreground" dateTime={message.createdAt}>{time.format(new Date(message.createdAt))}</time></div>
         <p className="mt-1 whitespace-pre-wrap text-sm">{message.text}</p>
       </li>)}

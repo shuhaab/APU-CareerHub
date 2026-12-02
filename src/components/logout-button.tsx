@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { getFirebaseAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { cn } from "@/lib/utils";
 
-export function LogoutButton({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function LogoutButton({ compact = false, menuItem = false, className }: { compact?: boolean; menuItem?: boolean; className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -25,6 +26,10 @@ export function LogoutButton({ compact = false, className }: { compact?: boolean
     }
   }
 
+  if (menuItem) {
+    return <DropdownMenuItem onClick={logout} disabled={busy}><LogOut className="size-4" /> {busy ? "Signing out…" : "Sign out"}</DropdownMenuItem>;
+  }
+
   return (
     <button
       type="button"
@@ -32,8 +37,8 @@ export function LogoutButton({ compact = false, className }: { compact?: boolean
       disabled={busy}
       className={cn(
         compact
-          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-muted disabled:opacity-50"
-          : "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/62 hover:bg-white/7 hover:text-white disabled:opacity-50",
+          ? "flex min-h-11 w-full items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+          : "flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-white/10 disabled:opacity-50",
         className,
       )}
     >

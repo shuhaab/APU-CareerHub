@@ -1,9 +1,10 @@
 import "server-only";
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { Timestamp, type DocumentData } from "firebase-admin/firestore";
 import { validId } from "@/lib/http/input";
-import { isVacancyOpen } from "@/lib/vacancies/deadline";
+import { deadlineMillis, isVacancyOpen } from "@/lib/vacancies/deadline";
 import { getAdminDb } from "@/lib/firebase/admin";
 import type { Application, AuditLog, Job, PublicJob, PortalNotification, StatusHistoryItem, StoredDocument, UserProfile, UserRole, VacancyEditorData } from "@/types";
 
@@ -63,9 +64,6 @@ type SnapshotLike = { id: string; updateTime?: Timestamp; data(): DocumentData |
 
 const getUserSnapshot = cache((uid: string) => getAdminDb().collection("users").doc(uid).get());
 const getAllUsersSnapshot = cache(() => getAdminDb().collection("users").orderBy("createdAt", "desc").get());
-const getPublishedJobsSnapshot = cache((limit: number) => getAdminDb().collection("jobs")
-  .where("status", "==", "published").where("applicationDeadline", ">", Timestamp.now())
-  .orderBy("applicationDeadline").limit(limit).get());
 const getJobSnapshot = cache((id: string) => getAdminDb().collection("jobs").doc(id).get());
 const getEmployerJobsSnapshot = cache((employerId: string) => getAdminDb().collection("jobs").where("employerId", "==", employerId).get());
 const getAllJobsSnapshot = cache(() => getAdminDb().collection("jobs").orderBy("createdAt", "desc").get());
@@ -142,9 +140,18 @@ function publicJob(snapshot: SnapshotLike): PublicJob {
     openings, deadline, postedAt, description, responsibilities, requirements, skills, status, featured };
 }
 
+// shortcut: job lists show the first 50 open vacancies and admin lists read whole collections; add cursor paging when either grows past a few hundred rows.
+// Shared across requests for 60 s so anonymous /jobs and / traffic doesn't query Firestore per hit; `limit` is an argument, so it is part of the key.
+const getCachedPublishedJobs = unstable_cache(async (limit: number) => {
+  const snapshot = await getAdminDb().collection("jobs")
+    .where("status", "==", "published").where("applicationDeadline", ">", Timestamp.now())
+    .orderBy("applicationDeadline").limit(limit).get();
+  return snapshot.docs.map((doc) => ({ job: publicJob(doc), deadlineMs: deadlineMillis(doc.data().applicationDeadline) }));
+}, ["published-jobs"], { revalidate: 60 });
+
 export async function getPublishedJobs(limit = 50) {
-  const snapshot = await getPublishedJobsSnapshot(limit);
-  return snapshot.docs.filter((doc) => isVacancyOpen(doc.data().status, doc.data().applicationDeadline)).map(publicJob);
+  const entries = await getCachedPublishedJobs(limit);
+  return entries.filter(({ job, deadlineMs }) => isVacancyOpen(job.status, new Date(deadlineMs))).map(({ job }) => job);
 }
 
 export async function getPublicJobById(id: string) {
@@ -368,18 +375,18 @@ export async function getPortalNotifications(userId: string, role: UserRole): Pr
   }
 
   if (role === "admin") {
+    // Read only the items awaiting approval: this runs on every admin page.
+    const db = getAdminDb();
     const [jobs, users] = await Promise.all([
-      getAllJobsSnapshot(),
-      getAllUsersSnapshot(),
+      db.collection("jobs").where("status", "==", "pending_approval").get(),
+      db.collection("users").where("requestedRole", "==", "employer").where("approved", "==", false).get(),
     ]);
     for (const document of jobs.docs) {
       const data = document.data();
-      if (data.status !== "pending_approval") continue;
       notifications.push({ id: `vacancy-${document.id}`, title: "Vacancy approval required", message: `${String(data.title ?? "Vacancy")} · ${String(data.department ?? "APU Department")}`, href: "/admin/vacancies", createdAt: formatDate(data.updatedAt ?? data.createdAt, true), kind: "vacancy", attention: true, sortAt: timestampMs(data.updatedAt ?? data.createdAt) });
     }
     for (const document of users.docs) {
       const data = document.data();
-      if (data.requestedRole !== "employer" || data.approved === true) continue;
       notifications.push({ id: `employer-${document.id}`, title: "Employer approval required", message: `${String(data.fullName ?? "Employer")} · ${String(data.department ?? "APU Department")}`, href: "/admin/users", createdAt: formatDate(data.updatedAt ?? data.createdAt, true), kind: "employer", attention: true, sortAt: timestampMs(data.updatedAt ?? data.createdAt) });
     }
   }

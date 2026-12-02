@@ -53,6 +53,12 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Request origin denied." }, { status: 403 });
   const cookieStore = await cookies();
+  const cookie = cookieStore.get("apu_session")?.value || cookieStore.get("apu_onboarding")?.value;
+  if (cookie) {
+    // Revoke server-side so a copied cookie stops working; this also signs out the user's other devices.
+    const auth = getAdminAuth();
+    await auth.verifySessionCookie(cookie).then(({ uid }) => auth.revokeRefreshTokens(uid)).catch(() => undefined);
+  }
   for (const name of ["apu_session", "apu_onboarding"]) cookieStore.set(name, "", { ...cookieOptions, maxAge: 0 });
   return NextResponse.json({ ok: true }, { headers: noStore });
 }

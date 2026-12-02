@@ -64,18 +64,18 @@ export function CreateAdministratorDialog() {
 
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)} className="bg-primary text-primary-foreground hover:bg-sidebar">
+      <Button type="button" onClick={() => setOpen(true)}>
         <UserPlus className="size-4" />
         Create administrator
       </Button>
       <Dialog open={open} onOpenChange={(nextOpen) => nextOpen ? setOpen(true) : closeDialog()}>
         <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto p-0 sm:max-w-lg">
           <form ref={formRef} onSubmit={createAdministrator}>
-            <DialogHeader className="border-b border-slate-100 p-6 pr-12">
-              <span className="grid size-10 place-items-center rounded-xl bg-muted text-foreground">
+            <DialogHeader className="border-b border-border p-6 pr-12">
+              <span className="grid size-10 place-items-center border border-border bg-muted text-foreground">
                 <ShieldCheck className="size-5" />
               </span>
-              <DialogTitle className="text-xl font-bold text-foreground">Create administrator</DialogTitle>
+              <DialogTitle className="text-xl text-foreground">Create administrator</DialogTitle>
               <DialogDescription className="leading-6">
                 This creates a real Firebase account with portal-wide access. The new administrator must replace the temporary password after signing in.
               </DialogDescription>
@@ -95,7 +95,7 @@ export function CreateAdministratorDialog() {
                 <Label htmlFor="admin-department">Department</Label>
                 <Input id="admin-department" name="department" minLength={2} maxLength={100} required placeholder="e.g. Career Services" className="h-10" />
               </div>
-              <div className="grid gap-4 rounded-xl border border-border bg-muted p-4 sm:grid-cols-2">
+              <div className="grid gap-4 border border-border bg-muted p-4 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="admin-temporary-password"><KeyRound className="size-4 text-foreground" /> Temporary password</Label>
                   <Input id="admin-temporary-password" name="temporaryPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required className="h-10 bg-card" />
@@ -107,7 +107,7 @@ export function CreateAdministratorDialog() {
                 <p className="text-xs leading-5 text-muted-foreground sm:col-span-2">Use 12 or more characters with uppercase, lowercase, a number, and a symbol. The password is sent only to Firebase Authentication and is never saved in the profile or audit log.</p>
               </div>
 
-              <Label className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 leading-6 text-amber-950">
+              <Label className="flex cursor-pointer items-start gap-3 border-2 border-foreground bg-card p-4 leading-6 text-foreground">
                 <Checkbox checked={confirmed} onCheckedChange={(checked) => setConfirmed(checked === true)} disabled={busy} className="mt-1" />
                 <span className="text-sm font-normal">
                   I confirm that this person is authorized to access all administrator features and sensitive portal records.
@@ -117,7 +117,7 @@ export function CreateAdministratorDialog() {
 
             <DialogFooter className="m-0 rounded-none px-6 py-4">
               <Button type="button" variant="outline" onClick={closeDialog} disabled={busy}>Cancel</Button>
-              <Button type="submit" disabled={busy || !confirmed} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+              <Button type="submit" disabled={busy || !confirmed}>
                 {busy ? <LoaderCircle className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
                 {busy ? "Creating…" : "Create administrator"}
               </Button>

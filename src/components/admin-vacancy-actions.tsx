@@ -35,14 +35,14 @@ export function AdminVacancyReviewActions({ jobId, title }: { jobId: string; tit
   }
 
   return (
-    <div className="flex gap-1">
+    <div className="flex items-center gap-1">
       <Button type="button" size="icon" variant="ghost" aria-label={`View ${title}`} title="View vacancy" asChild>
         <Link href={`/admin/vacancies/${jobId}`}><Eye className="size-4" /></Link>
       </Button>
-      <Button type="button" size="icon" variant="outline" className="text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800" aria-label={`Approve ${title}`} title="Approve and publish vacancy" disabled={decision !== null} onClick={() => reviewVacancy("approve")}>
+      <Button type="button" size="icon" aria-label={`Approve ${title}`} title="Approve and publish vacancy" disabled={decision !== null} onClick={() => reviewVacancy("approve")}>
         {decision === "approve" ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}
       </Button>
-      <Button type="button" size="icon" variant="outline" className="text-rose-700 hover:bg-rose-50 hover:text-rose-800" aria-label={`Reject ${title}`} title="Reject vacancy" disabled={decision !== null} onClick={() => {
+      <Button type="button" size="icon" variant="destructive" className="ml-3" aria-label={`Reject ${title}`} title="Reject vacancy" disabled={decision !== null} onClick={() => {
         const reason = window.prompt("Why is this vacancy being returned for correction?");
         if (reason?.trim()) void reviewVacancy("reject", reason);
       }}>

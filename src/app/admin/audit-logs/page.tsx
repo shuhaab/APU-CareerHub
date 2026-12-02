@@ -21,14 +21,19 @@ export default async function AuditLogsPage() {
   return (
     <div className="space-y-7">
       <DashboardHeading title="Audit logs" description="Review important security, access, vacancy, and application actions recorded by the portal." />
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-[0_8px_30px_rgba(35,52,92,0.04)] sm:p-6">
-        <div className="grid gap-1">
-          {logs.map((log) => {
-            const item = presentation(log.action);
-            return <div key={log.id} className="flex gap-4 border-b border-slate-100 py-5 last:border-0"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-foreground"><item.icon className="size-5" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold capitalize text-foreground">{item.label}</p><Badge variant="secondary">{item.type}</Badge></div><p className="mt-1 text-sm text-muted-foreground"><strong className="font-medium">{log.actorName}</strong> · {log.entityType} {log.entityId}</p><time className="mt-2 block text-xs text-muted-foreground">{log.createdAt}</time></div></div>;
-          })}
-          {logs.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No audited activity has been recorded yet.</p>}
+      <section className="border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <thead><tr className="border-b-2 border-foreground"><th scope="col" className="p-3 font-bold">Action</th><th scope="col" className="p-3 font-bold">Type</th><th scope="col" className="p-3 font-bold">Actor</th><th scope="col" className="p-3 font-bold">Record</th><th scope="col" className="p-3 font-bold">Time</th></tr></thead>
+            <tbody>
+              {logs.map((log) => {
+                const item = presentation(log.action);
+                return <tr key={log.id} className="border-b border-border last:border-b-0"><td className="p-3 align-top"><span className="flex items-center gap-2 font-semibold capitalize text-foreground"><item.icon className="size-4 shrink-0" aria-hidden="true" />{item.label}</span></td><td className="p-3 align-top"><Badge variant="secondary">{item.type}</Badge></td><td className="p-3 align-top font-medium">{log.actorName}</td><td className="p-3 align-top text-muted-foreground">{log.entityType} {log.entityId}</td><td className="p-3 align-top"><time className="tabular-nums text-muted-foreground">{log.createdAt}</time></td></tr>;
+              })}
+            </tbody>
+          </table>
         </div>
+        {logs.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">No audited activity has been recorded yet.</p>}
       </section>
     </div>
   );

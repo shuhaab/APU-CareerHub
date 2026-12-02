@@ -50,7 +50,7 @@ export function AdminApplicationsExplorer({ applications }: { applications: Appl
 
   return (
     <>
-      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-[1fr_240px_220px]">
+      <div className="grid gap-3 border border-border bg-card p-4 md:grid-cols-[1fr_240px_220px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -77,7 +77,7 @@ export function AdminApplicationsExplorer({ applications }: { applications: Appl
         </Select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="border border-border bg-card">
         <Table>
           <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Vacancy</TableHead><TableHead>Department</TableHead><TableHead>Status</TableHead><TableHead>Submitted</TableHead></TableRow></TableHeader>
           <TableBody>
@@ -87,7 +87,7 @@ export function AdminApplicationsExplorer({ applications }: { applications: Appl
                 <TableCell className="max-w-56 truncate font-medium">{item.jobTitle}</TableCell>
                 <TableCell className="text-muted-foreground">{item.department}</TableCell>
                 <TableCell><StatusBadge status={item.currentStatus} /></TableCell>
-                <TableCell className="text-muted-foreground">{item.submittedAt}</TableCell>
+                <TableCell className="tabular-nums text-muted-foreground">{item.submittedAt}</TableCell>
               </TableRow>
             ))}
             {filteredApplications.length === 0 && (

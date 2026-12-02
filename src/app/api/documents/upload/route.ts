@@ -8,6 +8,8 @@ import { enforceRateLimit, RateLimitError } from "@/lib/http/rate-limit";
 import { validDocument } from "@/lib/files/validate";
 import { recordFileCleanupFailure } from "@/lib/files/audit";
 
+class QuotaError extends Error {}
+
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Request origin denied." }, { status: 403 });
   let user: SessionUser;
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
       if (!application.exists || application.data()?.studentId !== user.uid) return NextResponse.json({ error: "Application not found." }, { status: 404 });
     }
     const bytes = Buffer.from(await file.arrayBuffer());
-    if (!(await validDocument(bytes, file.type, file.name))) return NextResponse.json({ error: "Upload a valid PDF, DOC, or DOCX document." }, { status: 400 });
+    if (!(await validDocument(bytes, file.type, file.name))) return NextResponse.json({ error: "Upload a valid PDF or DOCX document." }, { status: 400 });
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const id = crypto.randomUUID();
     const path = `application-documents/${user.uid}/${applicationId}/${id}-${safeName}`;
@@ -47,7 +49,9 @@ export async function POST(request: Request) {
       await db.runTransaction(async (batch) => {
         const application = db.collection("applications").doc(applicationId);
         if (applicationId !== "profile" && (await batch.get(application)).get("studentId") !== user.uid) throw new Error("Application not found.");
-        batch.create(db.collection("users").doc(user.uid).collection("documents").doc(id), {
+        const documents = db.collection("users").doc(user.uid).collection("documents");
+        if ((await batch.get(documents.count())).data().count >= 20) throw new QuotaError();
+        batch.create(documents.doc(id), {
           ownerId: user.uid,
           applicationId,
           originalName: file.name,
@@ -79,6 +83,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ ok: true, id });
   } catch (error) {
+    if (error instanceof QuotaError) return NextResponse.json({ error: "You can keep up to 20 documents. Delete one to upload another." }, { status: 409 });
     if (error instanceof RateLimitError) return NextResponse.json({ error: error.message }, { status: 429, headers: { "Retry-After": "60" } });
     if (error instanceof RangeError || error instanceof TypeError) return NextResponse.json({ error: "Invalid document upload." }, { status: error instanceof RangeError ? 413 : 400 });
     return NextResponse.json({ error: "The document could not be uploaded." }, { status: 500 });

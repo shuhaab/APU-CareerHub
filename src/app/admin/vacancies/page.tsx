@@ -17,7 +17,7 @@ function VacancyTable({ rows }: { rows: Job[] }) {
           <TableHead>Status</TableHead>
           <TableHead>Deadline</TableHead>
           <TableHead>Applicants</TableHead>
-          <TableHead className="w-28">Actions</TableHead>
+          <TableHead className="w-32">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -29,8 +29,8 @@ function VacancyTable({ rows }: { rows: Job[] }) {
             </TableCell>
             <TableCell className="text-muted-foreground">{job.department}</TableCell>
             <TableCell><StatusBadge status={job.status} /></TableCell>
-            <TableCell className="text-muted-foreground">{job.deadline}</TableCell>
-            <TableCell className="font-semibold">{job.applicants}</TableCell>
+            <TableCell className="tabular-nums text-muted-foreground">{job.deadline}</TableCell>
+            <TableCell className="font-semibold tabular-nums">{job.applicants}</TableCell>
             <TableCell>
               {job.status === "pending_approval"
                 ? <AdminVacancyReviewActions jobId={job.id} title={job.title} />
@@ -52,12 +52,12 @@ export default async function AdminVacanciesPage() {
   return (
     <div className="space-y-7">
       <DashboardHeading title="Vacancy oversight" description="Approve, monitor, close, or archive job vacancies across all authorized APU employers." />
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_8px_30px_rgba(35,52,92,0.04)]">
+      <div className="border border-border bg-card">
         <VacancyTable rows={activeRows} />
       </div>
       {archivedRows.length > 0 && (
-        <details className="overflow-hidden rounded-2xl border border-border bg-card">
-          <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-foreground">Archived vacancies ({archivedRows.length})</summary>
+        <details className="border border-border bg-card">
+          <summary className="flex min-h-11 cursor-pointer items-center px-5 py-3 text-sm font-semibold text-foreground">Archived vacancies ({archivedRows.length})</summary>
           <div className="border-t border-border"><VacancyTable rows={archivedRows} /></div>
         </details>
       )}

@@ -498,6 +498,103 @@ try {
   assert.equal((await studentDocuments.count().get()).data().count, Math.max(existing, 20));
   assert.equal((await bucket.getFiles({ prefix: "application-documents/student/" }))[0].length, storedBefore);
   console.log("The 20-document quota refused a new upload and kept no stored file.");
+
+  // deleteAccount is server-only TypeScript with "@/" imports; teach this Node process to load it. The action wrapper needs a request, so it is not driven here.
+  const { register } = await import("node:module");
+  register("data:text/javascript," + encodeURIComponent(`
+    const src = ${JSON.stringify(new URL("../src/", import.meta.url).href)};
+    export async function resolve(specifier, context, nextResolve) {
+      if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
+      if (specifier.startsWith("@/")) specifier = new URL(specifier.slice(2) + ".ts", src).href;
+      else if (/^\\.\\.?\\//.test(specifier) && !/\\.\\w+$/.test(specifier)) specifier += ".ts";
+      return nextResolve(specifier, context);
+    }
+  `));
+  Object.assign(process.env, env);
+  const { deleteAccount } = await import("../src/lib/account-delete.ts");
+  const throwaway = [["delete-student", "student"], ["delete-student2", "student"], ["delete-employer", "employer"], ["delete-boss", "employer"]];
+  for (const [uid, role] of throwaway) {
+    const email = `${uid}@example.${role === "student" ? "edu" : "test"}`;
+    await auth.createUser({ uid, email, password, emailVerified: true });
+    await auth.setCustomUserClaims(uid, { role });
+    await db.doc(`users/${uid}`).set({ role, accountActive: true, approved: true, email, fullName: `Test ${uid}`, createdAt: Timestamp.now() });
+    await bucket.file(`application-documents/${uid}/profile/cv.pdf`).save(bytes, { resumable: false, contentType: "application/pdf" });
+    await bucket.file(`profile-pictures/${uid}/avatar.png`).save(bytes, { resumable: false, contentType: "image/png" });
+    await db.doc(`users/${uid}/documents/cv`).set({ ownerId: uid, originalName: "cv.pdf", storagePath: `application-documents/${uid}/profile/cv.pdf`, createdAt: Timestamp.now() });
+  }
+  const jobFor = (id, employerId) => db.doc(`jobs/${id}`).set({
+    status: "published", title: `Delete ${id}`, employerId, employerName: `Test ${employerId}`, department: "Test Department",
+    applicationDeadline: Timestamp.fromMillis(Date.now() + 86_400_000), description: "Synthetic vacancy.", applicants: 1, createdAt: Timestamp.now(),
+  });
+  await jobFor("delete-job-s", "delete-boss");
+  await jobFor("delete-job-e", "delete-employer");
+  const applicationFor = (id, jobId, studentId, employerId, currentStatus) => db.doc(`applications/${id}`).set({
+    jobId, studentId, employerId, currentStatus, studentName: `Test ${studentId}`, studentEmail: `${studentId}@example.edu`, studentPhone: "123",
+    studentNumber: "TP1", programme: "Test programme", coverLetter: "Synthetic cover letter.", documentId: "cv", submittedAt: Timestamp.now(),
+  });
+  await applicationFor("delete-app-s", "delete-job-s", "delete-student", "delete-boss", "submitted");
+  await applicationFor("delete-app-e", "delete-job-e", "delete-student2", "delete-employer", "shortlisted");
+  await db.doc("applications/delete-app-s/messages/mine").set({ senderId: "delete-student", text: "Student question", createdAt: Timestamp.now() });
+  await db.doc("applications/delete-app-s/messages/theirs").set({ senderId: "delete-boss", text: "Employer answer", createdAt: Timestamp.now() });
+  const deleted = (uid) => db.collection("auditLogs").where("entityId", "==", uid).where("action", "==", "user.deleted").get();
+  const files = async (prefix) => (await bucket.getFiles({ prefix }))[0].length;
+  const signIn = (uid, role) => authPost("v1/accounts:signInWithPassword", { email: `${uid}@example.${role === "student" ? "edu" : "test"}`, password, returnSecureToken: true });
+
+  await assert.rejects(deleteAccount("admin", "admin"), /Administrator/);
+  assert.equal((await auth.getUser("admin")).disabled, false);
+  assert.equal((await db.doc("users/admin").get()).get("accountActive"), true);
+  assert.equal((await deleted("admin")).size, 0);
+
+  await deleteAccount("delete-student", "delete-student");
+  await assert.rejects(signIn("delete-student", "student"));
+  assert.equal(await files("application-documents/delete-student/"), 0);
+  assert.equal(await files("profile-pictures/delete-student/"), 0);
+  assert.equal(await files("application-documents/delete-student2/"), 1);
+  assert.equal(await files("profile-pictures/delete-student2/"), 1);
+  const gone = (await db.doc("applications/delete-app-s").get()).data();
+  assert.equal(gone.studentName, "Deleted user");
+  assert.equal(gone.coverLetter, "");
+  assert.equal(gone.studentDeleted, true);
+  assert.equal((await db.doc("applications/delete-app-s/messages/mine").get()).get("text"), "Message removed");
+  assert.equal((await db.doc("applications/delete-app-s/messages/theirs").get()).get("text"), "Employer answer");
+  assert.equal((await db.doc("users/delete-student").get()).exists, false);
+  assert.equal((await db.collection("users/delete-student/documents").get()).size, 0);
+  assert.equal((await deleted("delete-student")).size, 1);
+  await assert.rejects(auth.getUser("delete-student"), { code: "auth/user-not-found" });
+  await deleteAccount("delete-student", "delete-student");
+  assert.equal((await deleted("delete-student")).size, 1);
+  assert.equal((await db.doc("applications/delete-app-e").get()).get("studentDeleted"), undefined);
+
+  await deleteAccount("delete-employer", "admin");
+  const closed = (await db.doc("jobs/delete-job-e").get()).data();
+  assert.equal(closed.status, "closed");
+  assert.equal(closed.employerName, "Deleted employer");
+  assert.equal((await db.doc("jobs/delete-job-s").get()).get("status"), "published");
+  assert.equal((await db.doc("applications/delete-app-e").get()).get("currentStatus"), "withdrawn");
+  const withdrawn = (await db.collection("applications/delete-app-e/statusHistory").get()).docs.map((entry) => entry.data());
+  assert.equal(withdrawn.length, 1);
+  assert.equal(withdrawn[0].previousStatus, "shortlisted");
+  assert.equal(withdrawn[0].newStatus, "withdrawn");
+  assert.equal(withdrawn[0].changedBy, "admin");
+  assert.equal(withdrawn[0].studentMessage, "The employer closed their CareerHub account, so this application has ended.");
+  assert.equal((await db.doc("users/delete-employer").get()).exists, false);
+  assert.equal((await deleted("delete-employer")).size, 1);
+  await deleteAccount("delete-employer", "admin");
+  assert.equal((await deleted("delete-employer")).size, 1);
+  assert.equal((await db.collection("applications/delete-app-e/statusHistory").get()).size, 1);
+
+  await deleteAccount("delete-never-existed", "admin");
+  assert.equal((await deleted("delete-never-existed")).size, 0);
+  await auth.createUser({ uid: "delete-orphan", email: "delete-orphan@example.edu", password });
+  await auth.setCustomUserClaims("delete-orphan", { role: "student" });
+  await deleteAccount("delete-orphan", "admin");
+  await assert.rejects(auth.getUser("delete-orphan"), { code: "auth/user-not-found" });
+  await auth.createUser({ uid: "delete-orphan-admin", email: "delete-orphan-admin@example.test", password });
+  await auth.setCustomUserClaims("delete-orphan-admin", { role: "admin" });
+  await assert.rejects(deleteAccount("delete-orphan-admin", "admin"), /Administrator/);
+  assert.equal((await auth.getUser("delete-orphan-admin")).disabled, false);
+  console.log("Account deletion anonymised a student, closed an employer's vacancies, was idempotent, and refused administrators.");
+  console.log("NOT covered here: deleteAccountAction (confirm word, foreign token, admin target) needs Task 5's browser flow.");
 } finally {
   await browser?.close();
   next.kill();

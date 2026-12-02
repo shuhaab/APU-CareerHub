@@ -13,7 +13,6 @@ APU CareerHub is a web-based on-campus employment portal for Asia Pacific Univer
 - Firebase Authentication
 - Firebase Cloud Storage
 - Firebase Security Rules
-- Firebase App Hosting configuration (confirm the active hosting target before release)
 
 ## Available application surfaces
 

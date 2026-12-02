@@ -86,7 +86,7 @@ function revalidateVacancies() {
   revalidatePath("/admin", "layout");
 }
 
-export async function createVacancyAction(formData: FormData): Promise<ActionResult> {
+async function createVacancyAction(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireActionRole(["employer"]);
     await enforceRateLimit("vacancy-create", user.uid, 10);
@@ -116,7 +116,7 @@ export async function createVacancyAction(formData: FormData): Promise<ActionRes
   }
 }
 
-export async function updateVacancyAction(formData: FormData): Promise<ActionResult> {
+async function updateVacancyAction(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireActionRole(["employer"]);
     const jobId = text(formData, "jobId");

@@ -723,8 +723,8 @@ The application normally performs writes through the Admin SDK. Security Rules r
 | `actions/profile.ts` | `updateProfileAction` | Student/employer/admin | Role-specific Firestore profile update |
 | | `updateAccountSettingsAction` | All roles | Name/phone update |
 | | `changePasswordAction` | All roles | Verify current password, update Auth, clear temporary-password requirement |
-| `actions/vacancies.ts` | `createVacancyAction` | Approved employer | Create draft/pending job |
-| | `updateVacancyAction` | Owning employer | Edit draft/rejected job and save/submit |
+| `actions/vacancies.ts` | `createVacancyFormAction` | Approved employer | Create draft/pending job |
+| | `updateVacancyFormAction` | Owning employer | Edit draft/rejected job and save/submit |
 | | `submitVacancyForApprovalAction` | Owning employer | Validate stored draft and move to pending |
 | | `closeVacancyAction` | Owning employer | Close a published job |
 | `actions/applications.ts` | `submitApplicationAction` | Student | Create application/history/audit and increment applicants |
@@ -831,8 +831,6 @@ NEXT_PUBLIC_FIREBASE_APP_ID
 FIREBASE_PROJECT_ID
 FIREBASE_CLIENT_EMAIL
 FIREBASE_PRIVATE_KEY
-SEED_ACCOUNT_PASSWORD
-PRIMARY_ADMIN_EMAIL (optional; script default exists)
 ```
 
 The private key must preserve line breaks, commonly by storing escaped `\n` sequences inside the environment value.
@@ -873,21 +871,11 @@ Then browse to `http://<computer-LAN-IP>:3000`.
 
 ### 18.4 Operational scripts
 
-| Command | Purpose |
-|---|---|
-| `npm run seed:auth` | Create/update two sample profiles for each role in Firebase Auth and Firestore using `SEED_ACCOUNT_PASSWORD` |
-| `npm run configure:primary-admin` | Ensure one configured administrator has `canManageAdmins: true`, remove it from other admins, and audit the change |
-| `npm run deploy:firestore-rules` | Deploy `firestore.rules` through the Rules REST API; it does not deploy Storage rules or indexes |
+The seed, primary-administrator and Firestore-rules deployment scripts were removed. Deploy rules and indexes with the Firebase CLI command in Section 18.2. For local emulator accounts run `node scripts/seed-local-accounts.mjs` (see `docs/v2-release.md`).
 
 ### 18.5 Sample-account identities
 
-The seed script creates the following real Firebase account/profile identities when run:
-
-- `student1@example.edu`, `student2@example.edu`;
-- `employer1@example.com`, `employer2@example.com`;
-- `admin1@example.com`, `admin2@example.com`.
-
-All use the administrator-provided `SEED_ACCOUNT_PASSWORD`. The password is deliberately not written in this document or included in the archive.
+`scripts/seed-local-accounts.mjs` creates verified `student@example.edu`, approved `employer@example.test` and `admin@example.test` accounts in the local emulators only. The password is defined in that script and is deliberately not repeated here.
 
 ### 18.6 Vercel deployment
 
@@ -1002,8 +990,7 @@ The core authentication, database, storage, vacancy, application, dashboard, pro
 
 ### 20.4 Configuration notes
 
-1. The standalone `deploy:firestore-rules` script deploys only Firestore rules. Use the Firebase CLI command in Section 18.2 to deploy indexes and Storage rules as well.
-2. Direct Cloud Storage rules are intentionally closed because access logic lives in server routes. Keep this server-mediated design consistent when adding future file features.
+1. Direct Cloud Storage rules are intentionally closed because access logic lives in server routes. Keep this server-mediated design consistent when adding future file features.
 
 ---
 
@@ -1084,7 +1071,6 @@ src/components/job-card.tsx
 src/components/jobs-explorer.tsx
 src/components/live-dashboard-updates.tsx
 src/components/logout-button.tsx
-src/components/metric-card.tsx
 src/components/password-settings.tsx
 src/components/profile-picture-uploader.tsx
 src/components/public-header.tsx
@@ -1099,7 +1085,6 @@ src/components/vacancy-form.tsx
 src/components/ui/avatar.tsx
 src/components/ui/badge.tsx
 src/components/ui/button.tsx
-src/components/ui/card.tsx
 src/components/ui/checkbox.tsx
 src/components/ui/dialog.tsx
 src/components/ui/dropdown-menu.tsx
@@ -1133,15 +1118,7 @@ src/types/index.ts
 ### 21.5 Scripts and public assets
 
 ```text
-scripts/configure-primary-admin.mjs
-scripts/deploy-firestore-rules.mjs
-scripts/seed-auth-users.mjs
-public/file.svg
-public/globe.svg
-public/next.svg
 public/og.png
-public/vercel.svg
-public/window.svg
 ```
 
 ---

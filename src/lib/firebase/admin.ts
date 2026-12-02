@@ -9,7 +9,7 @@ function getPrivateKey() {
   return process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
 }
 
-export function getFirebaseAdminApp(): App {
+function getFirebaseAdminApp(): App {
   const emulator = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR === "1";
   if (emulator) {
     assertEmulatorEnvironment(process.env, process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);

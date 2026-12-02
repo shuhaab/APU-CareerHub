@@ -19,12 +19,12 @@ export function VacancyForm({ vacancy }: { vacancy?: VacancyEditorData }) {
   const [submittingIntent, setSubmittingIntent] = useState<"draft" | "submit" | null>(null);
 
   return (
-    <form action={formAction} className="rounded-2xl border border-border bg-card p-6 shadow-[0_8px_30px_rgba(35,52,92,0.04)] sm:p-8">
+    <form action={formAction} className="border border-border bg-card p-6 sm:p-8">
       {vacancy && <input type="hidden" name="jobId" value={vacancy.id} />}
       {state.error && (
-        <div role="alert" aria-live="polite" className="mb-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-900">
+        <div role="alert" aria-live="polite" className="mb-6 flex items-start gap-3 border-2 border-destructive bg-card p-4 text-destructive">
           <AlertCircle className="mt-0.5 size-5 shrink-0" />
-          <div><p className="text-sm font-bold">Vacancy could not be saved</p><p className="mt-1 text-sm leading-6 text-rose-800/80">{state.error}</p></div>
+          <div><p className="text-sm font-bold">Vacancy could not be saved</p><p className="mt-1 text-sm leading-6 text-foreground">{state.error}</p></div>
         </div>
       )}
 
@@ -49,7 +49,7 @@ export function VacancyForm({ vacancy }: { vacancy?: VacancyEditorData }) {
           {pending && submittingIntent === "draft" ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
           {pending && submittingIntent === "draft" ? "Saving draft…" : "Save draft"}
         </Button>
-        <Button type="submit" name="intent" value="submit" disabled={pending} onClick={() => setSubmittingIntent("submit")} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+        <Button type="submit" name="intent" value="submit" disabled={pending} onClick={() => setSubmittingIntent("submit")}>
           {pending && submittingIntent === "submit" ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}
           {pending && submittingIntent === "submit" ? "Submitting…" : vacancy ? "Save and submit" : "Submit for approval"}
         </Button>

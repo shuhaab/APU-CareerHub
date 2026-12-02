@@ -37,8 +37,8 @@ export function LogoutButton({ compact = false, menuItem = false, className }: {
       disabled={busy}
       className={cn(
         compact
-          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
-          : "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/62 hover:bg-white/7 hover:text-white disabled:opacity-50",
+          ? "flex min-h-11 w-full items-center gap-2 px-2 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+          : "flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-white/10 disabled:opacity-50",
         className,
       )}
     >

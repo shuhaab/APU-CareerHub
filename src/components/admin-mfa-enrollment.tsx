@@ -35,12 +35,12 @@ export function AdminMfaEnrollment() {
     }
   }
 
-  return <section className="grid gap-4 rounded-xl border bg-card p-5">
+  return <section className="grid gap-4 border border-border bg-card p-5">
     <h2 className="font-semibold">Set up your authenticator</h2>
     <p className="text-sm">Administrator access requires a code from an authenticator app.</p>
     {secret ? <>
       <p className="text-sm">In your authenticator app, add a time-based account with the following setup key. Do not share the key.</p>
-      <code className="break-all rounded bg-muted p-2">{secret.secretKey}</code>
+      <code className="break-all border border-border bg-muted p-3 font-mono text-sm">{secret.secretKey}</code>
       <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void enroll(String(new FormData(event.currentTarget).get("code"))); }}>
         <label htmlFor="setup-code">Authenticator code</label>
         <Input id="setup-code" name="code" pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" required />

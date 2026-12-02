@@ -83,8 +83,8 @@ export function DocumentManager({ documents, ownerId }: { documents: StoredDocum
         {documents.map((document) => {
           const deleting = busy?.id === document.id && busy.action === "delete";
           return (
-            <div key={document.id} className="flex flex-col gap-4 rounded-xl border border-border p-4 sm:flex-row sm:items-center">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-primary"><FileText className="size-5" /></span>
+            <div key={document.id} className="flex flex-col gap-4 border border-border bg-card p-4 sm:flex-row sm:items-center">
+              <FileText className="size-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><p className="break-all text-sm font-semibold text-foreground">{document.originalName}</p><Badge variant="secondary">{document.pendingDeletion ? "Deletion pending" : document.applicationId === "profile" ? "Profile document" : "Application document"}</Badge></div>
                 <p className="mt-1 text-xs text-muted-foreground">{fileSize(document.size)} · Uploaded {document.createdAt}</p>
@@ -97,14 +97,14 @@ export function DocumentManager({ documents, ownerId }: { documents: StoredDocum
                   <FilePenLine className="size-4" />
                 </Button>
                 </>}
-                <Button type="button" variant="ghost" size="icon" aria-label={`${document.pendingDeletion ? "Retry deletion of" : "Delete"} ${document.originalName}`} title={document.pendingDeletion ? "Retry deletion" : "Delete document"} onClick={() => deleteDocument(document)} disabled={busy !== null} className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+                <Button type="button" variant="destructive" size="icon" aria-label={`${document.pendingDeletion ? "Retry deletion of" : "Delete"} ${document.originalName}`} title={document.pendingDeletion ? "Retry deletion" : "Delete document"} onClick={() => deleteDocument(document)} disabled={busy !== null} className="ml-2">
                   {deleting ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                 </Button>
               </div>
             </div>
           );
         })}
-        {documents.length === 0 && <p className="rounded-xl bg-muted px-4 py-8 text-center text-sm text-muted-foreground">No documents have been uploaded yet.</p>}
+        {documents.length === 0 && <p className="bg-muted px-4 py-8 text-center text-sm text-muted-foreground">No documents have been uploaded yet.</p>}
       </div>
 
       <Dialog open={renameTarget !== null} onOpenChange={(open) => !open && closeRename()}>
@@ -120,7 +120,7 @@ export function DocumentManager({ documents, ownerId }: { documents: StoredDocum
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeRename} disabled={busy?.action === "rename"}>Cancel</Button>
-            <Button type="button" onClick={renameDocument} disabled={busy?.action === "rename" || !name.trim()} className="bg-primary text-primary-foreground hover:bg-sidebar">
+            <Button type="button" onClick={renameDocument} disabled={busy?.action === "rename" || !name.trim()}>
               {busy?.action === "rename" ? <LoaderCircle className="size-4 animate-spin" /> : <FilePenLine className="size-4" />}
               {busy?.action === "rename" ? "Renaming…" : "Save name"}
             </Button>

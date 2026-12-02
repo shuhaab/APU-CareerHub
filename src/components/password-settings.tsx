@@ -62,11 +62,11 @@ export function PasswordSettings({ required = false, admin = false }: { required
   }
 
   return (
-    <form ref={formRef} onSubmit={changePassword} className={`rounded-2xl border bg-card p-6 shadow-[0_8px_30px_rgba(35,52,92,0.04)] sm:p-8 ${required ? "border-amber-300 ring-4 ring-amber-100" : "border-border"}`}>
+    <form ref={formRef} onSubmit={changePassword} className={`border bg-card p-6 sm:p-8 ${required ? "border-2 border-foreground" : "border-border"}`}>
       <div className="flex items-start gap-3">
-        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${required ? "bg-amber-100 text-amber-800" : "bg-muted text-foreground"}`}><KeyRound className="size-5" /></span>
+        <span className="grid size-10 shrink-0 place-items-center border border-border bg-muted text-foreground"><KeyRound className="size-5" /></span>
         <div>
-          <h2 className="font-bold text-foreground">{required ? "Replace your temporary password" : "Change password"}</h2>
+          <h2 className="text-lg text-foreground">{required ? "Replace your temporary password" : "Change password"}</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{required ? "You must choose a private password before using administrator actions." : "Confirm your current password before setting a new one."}</p>
         </div>
       </div>
@@ -91,7 +91,7 @@ export function PasswordSettings({ required = false, admin = false }: { required
       {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}
       <div className="mt-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <p className="flex items-center gap-2 text-xs text-muted-foreground"><LogOut className="size-4" /> You will be signed out after the password changes.</p>
-        <Button type="submit" disabled={busy} className="h-10 bg-primary px-4 text-white hover:bg-sidebar">
+        <Button type="submit" disabled={busy} className="h-11 px-4">
           {busy ? <LoaderCircle className="size-4 animate-spin" /> : <KeyRound className="size-4" />}
           {busy ? "Changing…" : "Change password"}
         </Button>

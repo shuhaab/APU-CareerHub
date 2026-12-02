@@ -23,14 +23,14 @@ export function ApplicationStatusForm({ applicationId, currentStatus, version }:
   const allowedStatuses = reviewerApplicationTransitions[currentStatus];
 
   return (
-    <aside className="h-fit rounded-2xl border border-border bg-card p-6 shadow-[0_8px_30px_rgba(35,52,92,0.04)]">
-      <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-muted text-foreground"><UserRound className="size-5" /></span><div><h2 className="font-bold text-foreground">Review decision</h2><p className="text-xs text-muted-foreground">Visible updates notify the student.</p></div></div>
+    <aside className="h-fit border border-border bg-card p-6">
+      <div className="flex items-center gap-3"><span className="grid size-10 place-items-center bg-muted text-foreground"><UserRound className="size-5" /></span><div><h2 className="font-bold text-foreground">Review decision</h2><p className="text-xs text-muted-foreground">Visible updates notify the student.</p></div></div>
 
       {state.error && (
-        <div role="alert" aria-live="polite" className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{state.error}</span></div>
+        <div role="alert" aria-live="polite" className="mt-5 flex items-start gap-2.5 border-2 border-destructive bg-card p-3 text-sm text-destructive"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{state.error}</span></div>
       )}
       {state.ok && (
-        <div role="status" aria-live="polite" className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"><CheckCircle2 className="mt-0.5 size-4 shrink-0" /><span>The application status was updated successfully.</span></div>
+        <div role="status" aria-live="polite" className="mt-5 flex items-start gap-2.5 border-2 border-foreground bg-card p-3 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0" /><span>The application status was updated successfully.</span></div>
       )}
 
       {allowedStatuses.length ? (
@@ -65,13 +65,13 @@ export function ApplicationStatusForm({ applicationId, currentStatus, version }:
           </div>
           <div className="mt-5 grid gap-2"><Label htmlFor="student-message">Message to student</Label><Textarea id="student-message" name="studentMessage" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={4} placeholder="Add a clear update for the student…" /></div>
           <div className="mt-5 grid gap-2"><Label htmlFor="internal-note">Private review note</Label><Textarea id="internal-note" name="internalNote" value={note} onChange={(event) => setNote(event.target.value)} maxLength={4000} rows={4} placeholder="Visible only to authorized reviewers…" /></div>
-          <Button type="submit" disabled={pending || state.conflict} className="mt-6 w-full bg-primary text-primary-foreground">
+          <Button type="submit" disabled={pending || state.conflict} className="mt-6 w-full">
             {pending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
             {pending ? "Saving decision…" : "Save decision"}
           </Button>
         </form>
       ) : (
-        <div className="mt-6 rounded-xl bg-muted p-4"><p className="text-sm font-semibold text-foreground">Review completed</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{applicationStatusLabels[currentStatus]} is a final status and cannot be changed.</p></div>
+        <div className="mt-6 border border-border bg-muted p-4"><p className="text-sm font-semibold text-foreground">Review completed</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{applicationStatusLabels[currentStatus]} is a final status and cannot be changed.</p></div>
       )}
       <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">Every change creates an immutable status-history entry.</p>
     </aside>

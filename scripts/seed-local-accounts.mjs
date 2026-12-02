@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { assertEmulatorEnvironment, demoProject } from "../src/lib/firebase/emulator.ts";
 
 const env = {
@@ -24,6 +24,7 @@ const app = initializeApp({ projectId: demoProject, credential: cert({
 const auth = getAuth(app);
 const db = getFirestore(app);
 const password = "CareerHub-Test!123";
+let employerId;
 
 for (const role of ["student", "employer", "admin"]) {
   const email = `${role}@example.${role === "student" ? "edu" : "test"}`;
@@ -53,6 +54,24 @@ for (const role of ["student", "employer", "admin"]) {
   assert.equal((await auth.getUser(user.uid)).emailVerified, true);
   assert.equal((await ref.get()).data().role, role);
   console.log(`${role}: ${email}`);
+  if (role === "employer") employerId = user.uid;
 }
+
+// Sample published vacancies so the local job board is not empty. Fixed ids keep reruns idempotent.
+const days = (n) => Timestamp.fromMillis(Date.now() + n * 86_400_000);
+for (const [id, title, compensation, hoursPerWeek, openings, deadline, employmentType] of [
+  ["sample-library-assistant", "Library Assistant", "RM 9 per hour", "12 hours per week", 2, 9, "Part-time"],
+  ["sample-data-helper", "Research Data Helper", "RM 11 per hour", "8 hours per week", 1, 4, "Project-based"],
+  ["sample-open-day-guide", "Open Day Guide", "RM 10 per hour", "Weekends", 6, 21, "Temporary"],
+]) {
+  await db.collection("jobs").doc(id).set({
+    title, compensation, hoursPerWeek, openings, employmentType, applicationDeadline: days(deadline),
+    description: `Sample ${title.toLowerCase()} vacancy for local testing.`, category: "Campus services", location: "Main campus",
+    workMode: "On campus", responsibilities: ["Support the department team"], requirements: ["Current student"], skills: ["Communication"],
+    department: "APU Library", employerId, employerName: "Test Employer", status: "published", applicants: 0,
+    createdAt: FieldValue.serverTimestamp(), publishedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+  });
+}
+console.log("Sample vacancies published: 3");
 console.log("Local accounts ready. Password: " + password);
 await db.terminate();

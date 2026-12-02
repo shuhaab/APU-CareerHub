@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
-import type { PublicJob } from "@/types";
+import type { ApplicationStatus, PublicJob } from "@/types";
 import { JobCard } from "@/components/job-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export function JobsExplorer({ jobs, initialQuery = "" }: { jobs: PublicJob[]; initialQuery?: string }) {
+export function JobsExplorer({ jobs, initialQuery = "", appliedStatuses }: { jobs: PublicJob[]; initialQuery?: string; appliedStatuses?: Record<string, ApplicationStatus> }) {
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState("all");
   const [type, setType] = useState("all");
@@ -32,7 +32,7 @@ export function JobsExplorer({ jobs, initialQuery = "" }: { jobs: PublicJob[]; i
 
   return (
     <div className="min-w-0">
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_12px_40px_rgba(35,52,92,0.06)] sm:p-5">
+      <div className="border border-border bg-card p-4 sm:p-5">
         <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -54,7 +54,7 @@ export function JobsExplorer({ jobs, initialQuery = "" }: { jobs: PublicJob[]; i
               <SelectItem value="Project-based">Project-based</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" className="h-11" onClick={clearFilters}><X className="size-4" /> Clear</Button>
+          <Button variant="outline" className="h-11 px-4" onClick={clearFilters}><X className="size-4" /> Clear</Button>
         </div>
       </div>
 
@@ -64,15 +64,15 @@ export function JobsExplorer({ jobs, initialQuery = "" }: { jobs: PublicJob[]; i
       </div>
 
       {filteredJobs.length > 0 ? (
-        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {filteredJobs.map((job) => <JobCard key={job.id} job={job} />)}
+        <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 bg-track/40 p-4 md:grid-cols-2 xl:grid-cols-3 sm:p-6">
+          {filteredJobs.map((job, index) => <JobCard key={job.id} job={job} stockIndex={index} appliedStatus={appliedStatuses?.[job.id]} />)}
         </div>
       ) : (
-        <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-card px-6 py-16 text-center">
-          <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground"><Search className="size-5" /></span>
-          <h2 className="mt-4 font-bold text-foreground">No matching opportunities</h2>
+        <div className="mt-5 border border-dashed border-input bg-card px-6 py-16 text-center">
+          <span className="mx-auto grid size-12 place-items-center bg-muted text-muted-foreground"><Search className="size-5" /></span>
+          <h2 className="mt-4 text-2xl text-foreground">No matching opportunities</h2>
           <p className="mt-2 text-sm text-muted-foreground">Try a broader search or clear the current filters.</p>
-          <Button variant="outline" className="mt-5" onClick={clearFilters}>Clear all filters</Button>
+          <Button variant="outline" className="mt-5 h-11 px-4" onClick={clearFilters}>Clear all filters</Button>
         </div>
       )}
     </div>

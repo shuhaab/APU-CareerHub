@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "firebase emulators:exec --project demo-careerhub --only auth,firestore,storage \"node scripts/seed-local-accounts.mjs && next dev --hostname 127.0.0.1 --port 3000\"",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",

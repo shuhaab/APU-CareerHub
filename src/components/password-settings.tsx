@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { EmailAuthProvider, getMultiFactorResolver, reauthenticateWithCredential, signOut, TotpMultiFactorGenerator, type MultiFactorError } from "firebase/auth";
+import { signOut } from "firebase/auth";
 import { KeyRound, LoaderCircle, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { reauthenticate } from "@/lib/firebase/reauth";
 
 export function PasswordSettings({ required = false, admin = false }: { required?: boolean; admin?: boolean }) {
   const router = useRouter();
@@ -29,20 +30,11 @@ export function PasswordSettings({ required = false, admin = false }: { required
       if (!user?.email) { setError("Sign in again before changing your password."); return; }
       const current = String(data.get("currentPassword") ?? "");
       if (current === data.get("newPassword")) { setError("Choose a password different from your current password."); return; }
-      let credential;
-      try {
-        credential = await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
-      } catch (error) {
-        if (!(error && typeof error === "object" && "code" in error && error.code === "auth/multi-factor-auth-required")) throw error;
-        const resolver = getMultiFactorResolver(auth, error as MultiFactorError);
-        const factor = resolver.hints.find((hint) => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID);
-        const code = data.get("otp");
-        if (!factor || typeof code !== "string") throw error;
-        credential = await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(factor.uid, code));
-      }
+      const otp = data.get("otp");
+      const idToken = await reauthenticate(current, typeof otp === "string" ? otp : null);
       data.delete("currentPassword");
       data.delete("otp");
-      data.set("reauthToken", await credential.user.getIdToken());
+      data.set("reauthToken", idToken);
       const result = await changePasswordAction(data);
       if (!result.ok) {
         setError(result.error ?? "Your password could not be changed.");

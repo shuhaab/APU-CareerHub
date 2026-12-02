@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { FieldValue } from "firebase-admin/firestore";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions/applications";
-import { hasVerifiedSecondFactor, recentSignIn, validPassword } from "@/lib/auth/policy";
+import { freshIdentity } from "@/lib/auth/fresh";
+import { validPassword } from "@/lib/auth/policy";
 import { requireActionRole } from "@/lib/auth/server";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
 import { enforceRateLimit } from "@/lib/http/rate-limit";
@@ -90,13 +91,9 @@ export async function changePasswordAction(formData: FormData): Promise<ActionRe
     const confirmPassword = formData.get("confirmPassword");
     if (!validPassword(newPassword)) return { ok: false, error: "Your new password must be 12–128 characters and include uppercase, lowercase, a number, and a symbol." };
     if (newPassword !== confirmPassword) return { ok: false, error: "The new password confirmation does not match." };
-    if (typeof token !== "string" || token.length > 12000) return { ok: false, error: "Sign in again before changing your password." };
+    const identity = await freshIdentity(token, user);
+    if (!identity) return { ok: false, error: "Sign in again before changing your password." };
     const auth = getAdminAuth();
-    const identity = await auth.verifyIdToken(token, true);
-    if (identity.uid !== user.uid || !recentSignIn(identity) || identity.email_verified !== true ||
-        (user.role === "admin" && !user.profile.mustChangePassword && !hasVerifiedSecondFactor(identity, (await auth.getUser(user.uid)).multiFactor?.enrolledFactors ?? []))) {
-      return { ok: false, error: "Sign in again before changing your password." };
-    }
     await auth.updateUser(user.uid, { password: newPassword });
     await auth.revokeRefreshTokens(user.uid);
     const jar = await cookies();

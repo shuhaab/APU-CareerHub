@@ -36,7 +36,7 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
 
   // 1. Lock the account first, so nobody can sign in or act while the rest runs.
   if (profile.exists) {
-    await userRef.update({ accountActive: false, ...(profile.get("deletionStartedAt") ? {} : { deletionStartedAt: FieldValue.serverTimestamp() }) });
+    await userRef.update({ accountActive: false, accountStatusRequested: FieldValue.delete(), ...(profile.get("deletionStartedAt") ? {} : { deletionStartedAt: FieldValue.serverTimestamp() }) });
   }
   try {
     await auth.updateUser(uid, { disabled: true });
@@ -57,7 +57,7 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
     await commit(writes);
   }
 
-  // 3. Employer: close vacancies and end live applications.
+  // 3. Employer: close vacancies, end live applications and remove their own messages.
   if (role === "employer" || orphan) {
     const writes: Write[] = [];
     for (const job of (await db.collection("jobs").where("employerId", "==", uid).get()).docs) {
@@ -65,12 +65,16 @@ export async function deleteAccount(uid: string, actorId: string): Promise<void>
       writes.push((batch) => batch.update(job.ref, { employerName: DELETED_EMPLOYER, ...(ended ? {} : { status: "closed", closedAt: FieldValue.serverTimestamp() }) }));
     }
     for (const application of (await db.collection("applications").where("employerId", "==", uid).get()).docs) {
+      for (const message of (await application.ref.collection("messages").where("senderId", "==", uid).get()).docs) {
+        if (message.get("text") !== MESSAGE_REMOVED) writes.push((batch) => batch.update(message.ref, { text: MESSAGE_REMOVED }));
+      }
       if (!ACTIVE_STATUSES.includes(application.get("currentStatus"))) continue;
-      writes.push((batch) => batch.update(application.ref, { currentStatus: "withdrawn", updatedAt: FieldValue.serverTimestamp() }));
-      writes.push((batch) => batch.create(application.ref.collection("statusHistory").doc(), {
+      // History first, with a fixed id: a batch split or retry can then only repeat it, never lose it.
+      writes.push((batch) => batch.set(application.ref.collection("statusHistory").doc(`employer-closed-${uid}`), {
         previousStatus: application.get("currentStatus"), newStatus: "withdrawn", changedBy: actorId,
         studentMessage: EMPLOYER_CLOSED_NOTE, internalNote: null, changedAt: FieldValue.serverTimestamp(),
       }));
+      writes.push((batch) => batch.update(application.ref, { currentStatus: "withdrawn", updatedAt: FieldValue.serverTimestamp() }));
     }
     await commit(writes);
   }

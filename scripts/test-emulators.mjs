@@ -453,8 +453,10 @@ try {
   assert.equal(studentData.profile.email, fixtureEmail("student"));
   assert.ok(studentData.documents.length > 0);
   assert.equal(studentData.applications.length, applied ? 2 : 1); // the earlier file race may have created a second application
-  assert.equal(studentData.applications[0].statusHistory.length, 2);
-  assert.deepEqual(studentData.applications[0].messages.map((m) => m.fromMe).sort(), [false, true]);
+  const openApplication = studentData.applications.find((entry) => entry.id === "open_student");
+  assert.ok(openApplication);
+  assert.equal(openApplication.statusHistory.length, 2);
+  assert.deepEqual(openApplication.messages.map((m) => m.fromMe).sort(), [false, true]);
   assert.doesNotMatch(studentText, /internalNote|Synthetic confidential review note|storagePath/);
   assert.equal((await exportData("student", "not-a-token")).status, 401);
   const employerExport = await exportData("employer", await freshToken(fixtureEmail("employer")));
@@ -543,6 +545,7 @@ try {
   await bulk.commit();
   await db.doc("applications/delete-app-s/messages/mine").set({ senderId: "delete-student", text: "Student question", createdAt: Timestamp.now() });
   await db.doc("applications/delete-app-s/messages/theirs").set({ senderId: "delete-boss", text: "Employer answer", createdAt: Timestamp.now() });
+  await db.doc("applications/delete-app-e/messages/boss").set({ senderId: "delete-employer", text: "Employer note", createdAt: Timestamp.now() });
   const deleted = (uid) => db.collection("auditLogs").where("entityId", "==", uid).where("action", "==", "user.deleted").get();
   const files = async (prefix) => (await bucket.getFiles({ prefix }))[0].length;
   const signIn = (uid, role) => authPost("v1/accounts:signInWithPassword", { email: `${uid}@example.${role === "student" ? "edu" : "test"}`, password, returnSecureToken: true });
@@ -584,6 +587,7 @@ try {
   assert.equal(withdrawn[0].newStatus, "withdrawn");
   assert.equal(withdrawn[0].changedBy, "admin");
   assert.equal(withdrawn[0].studentMessage, "The employer closed their CareerHub account, so this application has ended.");
+  assert.equal((await db.doc("applications/delete-app-e/messages/boss").get()).get("text"), "Message removed");
   assert.equal((await db.doc("users/delete-employer").get()).exists, false);
   assert.equal((await deleted("delete-employer")).size, 1);
   await deleteAccount("delete-employer", "admin");

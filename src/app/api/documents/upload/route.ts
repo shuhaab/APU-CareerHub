@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     const db = getAdminDb();
     try {
       await db.runTransaction(async (batch) => {
+        if ((await batch.get(db.collection("users").doc(user.uid))).get("accountActive") !== true) throw new Error("Student account unavailable.");
         const application = db.collection("applications").doc(applicationId);
         if (applicationId !== "profile" && (await batch.get(application)).get("studentId") !== user.uid) throw new Error("Application not found.");
         const documents = db.collection("users").doc(user.uid).collection("documents");

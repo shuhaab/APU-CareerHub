@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { generateKeyPairSync } from "node:crypto";
@@ -15,6 +16,7 @@ import { PDFDocument } from "pdf-lib";
 import { assertEmulatorEnvironment, demoProject } from "../src/lib/firebase/emulator.ts";
 
 const origin = "http://127.0.0.1:3137";
+const screenshotDir = process.env.SCREENSHOT_DIR;
 const env = {
   ...process.env,
   APP_ORIGIN: origin,
@@ -439,6 +441,43 @@ try {
   }
   console.log("Stale reviews preserved drafts, student responses omitted notes, and applicant filters worked.");
 
+  const freshToken = async (email) => (await authPost("v1/accounts:signInWithPassword", { email, password, returnSecureToken: true })).idToken;
+  const exportData = (uid, reauthToken, extra = {}) => api("/api/account/export", {
+    method: "POST", headers: { Cookie: session[uid], Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ reauthToken, ...extra }),
+  });
+  const studentExport = await exportData("student", await freshToken(fixtureEmail("student")));
+  assert.equal(studentExport.status, 200);
+  assert.match(studentExport.headers.get("content-disposition"), /^attachment; filename="careerhub-data-\d{4}-\d{2}-\d{2}\.json"$/);
+  const studentText = await studentExport.text();
+  const studentData = JSON.parse(studentText);
+  assert.equal(studentData.profile.email, fixtureEmail("student"));
+  assert.ok(studentData.documents.length > 0);
+  assert.equal(studentData.applications.length, applied ? 2 : 1); // the earlier file race may have created a second application
+  const openApplication = studentData.applications.find((entry) => entry.id === "open_student");
+  assert.ok(openApplication);
+  assert.equal(openApplication.statusHistory.length, 2);
+  assert.deepEqual(openApplication.messages.map((m) => m.fromMe).sort(), [false, true]);
+  assert.doesNotMatch(studentText, /internalNote|Synthetic confidential review note|storagePath/);
+  assert.equal((await exportData("student", "not-a-token")).status, 401);
+  const employerExport = await exportData("employer", await freshToken(fixtureEmail("employer")));
+  assert.equal(employerExport.status, 200);
+  const employerText = await employerExport.text();
+  assert.equal(JSON.parse(employerText).vacancies.find((v) => v.id === "open").applicationCount, 1);
+  assert.ok(!employerText.includes(fixtureEmail("student")));
+  assert.equal((await exportData("employer", await freshToken(fixtureEmail("student")))).status, 401);
+  assert.equal((await exportData("employer", await freshToken(fixtureEmail("employer")), { userId: "student" })).status, 403);
+  const adminChallenge = await authPost("v1/accounts:signInWithPassword", { email: "admin@example.test", password, returnSecureToken: true });
+  const adminFactor = await authPost("v2/accounts/mfaSignIn:start", { mfaPendingCredential: adminChallenge.mfaPendingCredential, mfaEnrollmentId: adminChallenge.mfaInfo[0].mfaEnrollmentId, phoneSignInInfo: {} });
+  const adminFresh = await authPost("v2/accounts/mfaSignIn:finalize", { mfaPendingCredential: adminChallenge.mfaPendingCredential, phoneVerificationInfo: await sms(adminFactor.phoneResponseInfo.sessionInfo) });
+  assert.equal((await exportData("admin", adminFresh.idToken, { userId: "admin" })).status, 403);
+  assert.equal((await exportData("admin", adminFresh.idToken, { userId: "nobody" })).status, 404);
+  const adminExport = await exportData("admin", adminFresh.idToken, { userId: "student" });
+  assert.equal(adminExport.status, 200);
+  assert.equal((await adminExport.json()).profile.email, fixtureEmail("student"));
+  const exported = await db.collection("auditLogs").where("action", "==", "user.data_exported").where("entityId", "==", "student").get();
+  assert.ok(exported.docs.some((doc) => doc.get("actorId") === "admin"));
+  console.log("Data export returned each person's own data, refused foreign tokens and admin targets, and audited the admin export.");
+
 
   await adminHome.goto(origin + "/admin/users");
   await adminHome.getByRole("row").filter({ hasText: "outside@example.edu" }).getByRole("button", { name: "Deactivate" }).click();
@@ -463,6 +502,223 @@ try {
   assert.equal((await studentDocuments.count().get()).data().count, Math.max(existing, 20));
   assert.equal((await bucket.getFiles({ prefix: "application-documents/student/" }))[0].length, storedBefore);
   console.log("The 20-document quota refused a new upload and kept no stored file.");
+
+  // deleteAccount is server-only TypeScript with "@/" imports; teach this Node process to load it. The action wrapper needs a request, so it is not driven here.
+  const { register } = await import("node:module");
+  register("data:text/javascript," + encodeURIComponent(`
+    const src = ${JSON.stringify(new URL("../src/", import.meta.url).href)};
+    export async function resolve(specifier, context, nextResolve) {
+      if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
+      if (specifier.startsWith("@/")) specifier = new URL(specifier.slice(2) + ".ts", src).href;
+      else if (/^\\.\\.?\\//.test(specifier) && !/\\.\\w+$/.test(specifier)) specifier += ".ts";
+      return nextResolve(specifier, context);
+    }
+  `));
+  Object.assign(process.env, env);
+  const { deleteAccount } = await import("../src/lib/account-delete.ts");
+  const throwaway = [["delete-student", "student"], ["delete-student2", "student"], ["delete-employer", "employer"], ["delete-boss", "employer"], ["delete-partial", "student"], ["delete-bulk", "employer"]];
+  for (const [uid, role] of throwaway) {
+    const email = `${uid}@example.${role === "student" ? "edu" : "test"}`;
+    await auth.createUser({ uid, email, password, emailVerified: true });
+    await auth.setCustomUserClaims(uid, { role });
+    await db.doc(`users/${uid}`).set({ role, accountActive: true, approved: true, email, fullName: `Test ${uid}`, createdAt: Timestamp.now() });
+    await bucket.file(`application-documents/${uid}/profile/cv.pdf`).save(bytes, { resumable: false, contentType: "application/pdf" });
+    await bucket.file(`profile-pictures/${uid}/avatar.png`).save(bytes, { resumable: false, contentType: "image/png" });
+    await db.doc(`users/${uid}/documents/cv`).set({ ownerId: uid, originalName: "cv.pdf", storagePath: `application-documents/${uid}/profile/cv.pdf`, createdAt: Timestamp.now() });
+  }
+  const jobFor = (id, employerId) => db.doc(`jobs/${id}`).set({
+    status: "published", title: `Delete ${id}`, employerId, employerName: `Test ${employerId}`, department: "Test Department",
+    applicationDeadline: Timestamp.fromMillis(Date.now() + 86_400_000), description: "Synthetic vacancy.", applicants: 1, createdAt: Timestamp.now(),
+  });
+  await jobFor("delete-job-s", "delete-boss");
+  await jobFor("delete-job-e", "delete-employer");
+  const applicationFor = (id, jobId, studentId, employerId, currentStatus) => db.doc(`applications/${id}`).set({
+    jobId, studentId, employerId, currentStatus, studentName: `Test ${studentId}`, studentEmail: `${studentId}@example.edu`, studentPhone: "123",
+    studentNumber: "TP1", programme: "Test programme", coverLetter: "Synthetic cover letter.", documentId: "cv", submittedAt: Timestamp.now(),
+  });
+  await applicationFor("delete-app-s", "delete-job-s", "delete-student", "delete-boss", "submitted");
+  await applicationFor("delete-app-e", "delete-job-e", "delete-student2", "delete-employer", "shortlisted");
+  await applicationFor("delete-app-p", "delete-job-s", "delete-partial", "delete-boss", "submitted");
+  await db.doc("applications/delete-app-p/messages/mine").set({ senderId: "delete-partial", text: "Partial question", createdAt: Timestamp.now() });
+  const bulk = db.batch();
+  for (let index = 0; index < 260; index++) bulk.set(db.doc(`applications/delete-bulk-${index}`), { employerId: "delete-bulk", studentId: "delete-nobody", currentStatus: "submitted" });
+  await bulk.commit();
+  await db.doc("applications/delete-app-s/messages/mine").set({ senderId: "delete-student", text: "Student question", createdAt: Timestamp.now() });
+  await db.doc("applications/delete-app-s/messages/theirs").set({ senderId: "delete-boss", text: "Employer answer", createdAt: Timestamp.now() });
+  await db.doc("applications/delete-app-e/messages/boss").set({ senderId: "delete-employer", text: "Employer note", createdAt: Timestamp.now() });
+  const deleted = (uid) => db.collection("auditLogs").where("entityId", "==", uid).where("action", "==", "user.deleted").get();
+  const files = async (prefix) => (await bucket.getFiles({ prefix }))[0].length;
+  const signIn = (uid, role) => authPost("v1/accounts:signInWithPassword", { email: `${uid}@example.${role === "student" ? "edu" : "test"}`, password, returnSecureToken: true });
+
+  await assert.rejects(deleteAccount("admin", "admin"), /Administrator/);
+  assert.equal((await auth.getUser("admin")).disabled, false);
+  assert.equal((await db.doc("users/admin").get()).get("accountActive"), true);
+  assert.equal((await deleted("admin")).size, 0);
+
+  await deleteAccount("delete-student", "delete-student");
+  await assert.rejects(signIn("delete-student", "student"));
+  assert.equal(await files("application-documents/delete-student/"), 0);
+  assert.equal(await files("profile-pictures/delete-student/"), 0);
+  assert.equal(await files("application-documents/delete-student2/"), 1);
+  assert.equal(await files("profile-pictures/delete-student2/"), 1);
+  const gone = (await db.doc("applications/delete-app-s").get()).data();
+  assert.equal(gone.studentName, "Deleted user");
+  assert.equal(gone.coverLetter, "");
+  assert.equal(gone.studentDeleted, true);
+  assert.equal((await db.doc("applications/delete-app-s/messages/mine").get()).get("text"), "Message removed");
+  assert.equal((await db.doc("applications/delete-app-s/messages/theirs").get()).get("text"), "Employer answer");
+  assert.equal((await db.doc("users/delete-student").get()).exists, false);
+  assert.equal((await db.collection("users/delete-student/documents").get()).size, 0);
+  assert.equal((await deleted("delete-student")).size, 1);
+  await assert.rejects(auth.getUser("delete-student"), { code: "auth/user-not-found" });
+  await deleteAccount("delete-student", "delete-student");
+  assert.equal((await deleted("delete-student")).size, 1);
+  assert.equal((await db.doc("applications/delete-app-e").get()).get("studentDeleted"), undefined);
+
+  await deleteAccount("delete-employer", "admin");
+  const closed = (await db.doc("jobs/delete-job-e").get()).data();
+  assert.equal(closed.status, "closed");
+  assert.equal(closed.employerName, "Deleted employer");
+  assert.equal((await db.doc("jobs/delete-job-s").get()).get("status"), "published");
+  assert.equal((await db.doc("applications/delete-app-e").get()).get("currentStatus"), "withdrawn");
+  const withdrawn = (await db.collection("applications/delete-app-e/statusHistory").get()).docs.map((entry) => entry.data());
+  assert.equal(withdrawn.length, 1);
+  assert.equal(withdrawn[0].previousStatus, "shortlisted");
+  assert.equal(withdrawn[0].newStatus, "withdrawn");
+  assert.equal(withdrawn[0].changedBy, "admin");
+  assert.equal(withdrawn[0].studentMessage, "The employer closed their CareerHub account, so this application has ended.");
+  assert.equal((await db.doc("applications/delete-app-e/messages/boss").get()).get("text"), "Message removed");
+  assert.equal((await db.doc("users/delete-employer").get()).exists, false);
+  assert.equal((await deleted("delete-employer")).size, 1);
+  await deleteAccount("delete-employer", "admin");
+  assert.equal((await deleted("delete-employer")).size, 1);
+  assert.equal((await db.collection("applications/delete-app-e/statusHistory").get()).size, 1);
+
+  // 260 active applications are 520 writes: more than one batch.
+  await deleteAccount("delete-bulk", "admin");
+  const bulkLeft = (await db.collection("applications").where("employerId", "==", "delete-bulk").get()).docs;
+  assert.equal(bulkLeft.length, 260);
+  assert.ok(bulkLeft.every((application) => application.get("currentStatus") === "withdrawn"));
+  assert.equal((await db.collectionGroup("statusHistory").where("changedBy", "==", "admin").get()).docs.filter((entry) => entry.ref.path.startsWith("applications/delete-bulk-")).length, 260);
+  assert.equal((await db.doc("users/delete-bulk").get()).exists, false);
+
+  // A deletion that stopped after step 1 is finished by the next call.
+  await db.doc("users/delete-partial").update({ accountActive: false, deletionStartedAt: Timestamp.now() });
+  await auth.updateUser("delete-partial", { disabled: true });
+  await deleteAccount("delete-partial", "admin");
+  assert.equal((await db.doc("applications/delete-app-p").get()).get("studentDeleted"), true);
+  assert.equal((await db.doc("applications/delete-app-p/messages/mine").get()).get("text"), "Message removed");
+  assert.equal(await files("application-documents/delete-partial/"), 0);
+  assert.equal(await files("profile-pictures/delete-partial/"), 0);
+  assert.equal((await db.doc("users/delete-partial").get()).exists, false);
+  assert.equal((await deleted("delete-partial")).size, 1);
+  await assert.rejects(auth.getUser("delete-partial"), { code: "auth/user-not-found" });
+
+  await deleteAccount("delete-never-existed", "admin");
+  assert.equal((await deleted("delete-never-existed")).size, 0);
+  await auth.createUser({ uid: "delete-orphan", email: "delete-orphan@example.edu", password });
+  await auth.setCustomUserClaims("delete-orphan", { role: "student" });
+  await deleteAccount("delete-orphan", "admin");
+  await assert.rejects(auth.getUser("delete-orphan"), { code: "auth/user-not-found" });
+  await auth.createUser({ uid: "delete-roleless", email: "delete-roleless@example.edu", password });
+  await applicationFor("delete-app-r", "delete-job-s", "delete-roleless", "delete-boss", "submitted");
+  await applicationFor("delete-app-r2", "delete-job-s", "delete-nobody", "delete-roleless", "interview");
+  await deleteAccount("delete-roleless", "admin");
+  assert.equal((await db.doc("applications/delete-app-r").get()).get("studentDeleted"), true);
+  assert.equal((await db.doc("applications/delete-app-r2").get()).get("currentStatus"), "withdrawn");
+  await assert.rejects(auth.getUser("delete-roleless"), { code: "auth/user-not-found" });
+  await auth.createUser({ uid: "delete-orphan-admin", email: "delete-orphan-admin@example.test", password });
+  await auth.setCustomUserClaims("delete-orphan-admin", { role: "admin" });
+  await assert.rejects(deleteAccount("delete-orphan-admin", "admin"), /Administrator/);
+  assert.equal((await auth.getUser("delete-orphan-admin")).disabled, false);
+  console.log("Account deletion anonymised a student, closed an employer's vacancies, was idempotent, and refused administrators.");
+
+  // Account pages: download and delete through the real screens.
+  const seedStudent = async (uid) => {
+    await auth.createUser({ uid, email: `${uid}@example.edu`, password, emailVerified: true });
+    await auth.setCustomUserClaims(uid, { role: "student" });
+    await db.doc(`users/${uid}`).set({ role: "student", accountActive: true, approved: true, email: `${uid}@example.edu`, fullName: `Test ${uid}`, createdAt: Timestamp.now() });
+  };
+  const signedIn = async (uid) => {
+    const page = await (await context()).newPage();
+    await page.goto(origin + "/login");
+    await page.getByLabel("Email address").fill(`${uid}@example.edu`);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in securely" }).click();
+    await page.waitForURL("**/student");
+    await page.goto(origin + "/student/account");
+    return page;
+  };
+  const snap = async (page, name) => { if (!process.env.SCREENSHOT_DIR) return; await page.waitForTimeout(500); await page.screenshot({ path: `${screenshotDir}/${name}.png` }); };
+  await seedStudent("ui-delete");
+  await seedStudent("ui-export");
+
+  const exporter = await signedIn("ui-export");
+  const [downloaded] = await Promise.all([
+    exporter.waitForEvent("download"),
+    (async () => {
+      await exporter.getByRole("button", { name: "Download my data" }).click();
+      await exporter.getByRole("dialog").getByLabel("Current password").fill(password);
+      await exporter.getByRole("dialog").getByRole("button", { name: "Download my data" }).click();
+    })(),
+  ]);
+  assert.match(downloaded.suggestedFilename(), /^careerhub-data-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.equal(JSON.parse(await readFile(await downloaded.path(), "utf8")).profile.email, "ui-export@example.edu");
+  await exporter.getByText("Your data was downloaded.").waitFor();
+
+  const leaver = await signedIn("ui-delete");
+  for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["1440", { width: 1440, height: 900 }]]) {
+    await leaver.setViewportSize(viewport);
+    await leaver.getByRole("heading", { name: "Your data" }).scrollIntoViewIfNeeded();
+    await snap(leaver, `account-your-data-${size}`);
+  }
+  await leaver.setViewportSize({ width: 390, height: 844 });
+  const openTrigger = leaver.getByRole("button", { name: "Delete my account" });
+  await openTrigger.click();
+  const dialog = leaver.getByRole("dialog");
+  const confirmField = dialog.getByLabel("Type DELETE to confirm");
+  const destroy = dialog.getByRole("button", { name: "Delete my account" });
+  await confirmField.fill("delete");
+  assert.equal(await destroy.isDisabled(), true);
+  await snap(leaver, "delete-dialog-390");
+  await leaver.setViewportSize({ width: 1440, height: 900 });
+  await snap(leaver, "delete-dialog-1440");
+  await confirmField.fill("DELETE");
+  await dialog.getByLabel("Current password").fill("Wrong-Password!999");
+  await destroy.click();
+  await dialog.getByRole("alert").waitFor();
+  assert.equal((await auth.getUser("ui-delete")).disabled, false);
+  assert.equal((await db.doc("users/ui-delete").get()).exists, true);
+  await dialog.getByLabel("Current password").fill(password);
+  await destroy.click();
+  await leaver.waitForURL(origin + "/");
+  assert.equal((await leaver.context().cookies()).some((cookie) => cookie.name === "apu_session"), false);
+  await assert.rejects(auth.getUser("ui-delete"), { code: "auth/user-not-found" });
+  const again = await (await context()).newPage();
+  await again.goto(origin + "/login");
+  await again.getByLabel("Email address").fill("ui-delete@example.edu");
+  await again.getByLabel("Password", { exact: true }).fill(password);
+  await again.getByRole("button", { name: "Sign in securely" }).click();
+  await again.getByText("The email address or password is incorrect.").waitFor();
+  assert.match(again.url(), /\/login/);
+  console.log("Account screens: download, disabled confirm, wrong password, and real deletion passed.");
+
+  // Admin Users page: row actions only on student and employer rows; half-deleted accounts are flagged.
+  await seedStudent("ui-half");
+  await db.doc("users/ui-half").update({ accountActive: false, deletionStartedAt: Timestamp.now() });
+  const adminUsers = await admin.newPage();
+  await adminUsers.goto(origin + "/admin/users");
+  const rowFor = (email) => adminUsers.getByRole("row").filter({ has: adminUsers.getByText(email, { exact: true }) });
+  await rowFor("ui-half@example.edu").getByText("Deletion incomplete").waitFor();
+  for (const email of ["student@example.edu", "employer@example.test"]) {
+    await rowFor(email).getByRole("button", { name: /^Delete/ }).waitFor();
+    await rowFor(email).getByRole("button", { name: /^Download .+ data$/ }).waitFor();
+  }
+  await adminUsers.setViewportSize({ width: 1440, height: 1500 });
+  await snap(adminUsers, "admin-users-1440");
+  assert.equal(await rowFor("admin@example.test").getByRole("button", { name: /^(Delete|Download)/ }).count(), 0);
+  console.log("Admin Users page showed Delete and Download data only on student and employer rows, and flagged the half-deleted user.");
+  console.log("NOT covered here: an admin deleting or exporting through the UI (the emulator admin uses an SMS second factor; reauthenticate supports TOTP only).");
 } finally {
   await browser?.close();
   next.kill();

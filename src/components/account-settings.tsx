@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AccountDataSettings } from "@/components/account-data-settings";
 import { PasswordSettings } from "@/components/password-settings";
 import type { UserProfile } from "@/types";
 
@@ -104,6 +105,7 @@ export function AccountSettings({ profile }: { profile: UserProfile }) {
           </div>
           </form>
           <PasswordSettings admin={profile.role === "admin"} required={profile.mustChangePassword} />
+          {profile.role !== "admin" && <AccountDataSettings role={profile.role} />}
         </div>
       </div>
     </div>

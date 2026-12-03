@@ -57,6 +57,7 @@ function profileFromData(id: string, data: DocumentData): UserProfile {
     accountStatusRequested: typeof data.accountStatusRequested === "boolean" ? data.accountStatusRequested : undefined,
     createdAt: formatDate(data.createdAt),
     updatedAt: formatDate(data.updatedAt),
+    deletionStartedAt: data.deletionStartedAt ? formatDate(data.deletionStartedAt) : undefined,
   };
 }
 

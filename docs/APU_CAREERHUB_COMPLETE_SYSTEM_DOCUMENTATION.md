@@ -339,6 +339,12 @@ The primary-administrator privilege is represented by `canManageAdmins: true` in
 - **Flow:** Change full name/phone; server validates and updates `users/{uid}`; records `user.account_settings_updated`; revalidates the role layout.
 - **Constraint:** Login email and role are read-only in this interface.
 
+### UC-09a — Download my data and delete my account
+
+- **Actor:** Student or employer (from the Account page "Your data" section); administrator for any student or employer (from `/admin/users`). The user must re-enter the current password; admin accounts cannot be deleted, only deactivated.
+- **Export:** JSON with the profile, document metadata only, and applications (student-visible status history and messages) for students, or vacancies with per-vacancy application counts for employers; never other people's details.
+- **Deletion:** Immediate and final. A student's sign-in, profile, documents and picture are removed; their applications stay for the employer as "Deleted user" with contact details and files removed, and messages become "Message removed". An employer's vacancies stay as "Deleted employer" (open, pending and draft ones closed) and active applications become withdrawn with a note to the student. Both actions write an audit event. A partial failure shows "Deletion incomplete" on `/admin/users`, and Delete finishes it.
+
 ### UC-10 — Change password
 
 - **Actor:** Any signed-in role, including a newly created administrator.

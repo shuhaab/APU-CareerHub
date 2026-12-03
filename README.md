@@ -106,8 +106,8 @@ storage.rules       # file storage rules (same model)
 - Sessions use an HTTP-only cookie; administrator sessions are shorter and require a second factor.
 - Uploads are checked for type, size and content (including PDF and DOCX structure) before they are stored privately.
 - Sensitive actions are rate-limited and written to an audit log.
-- Students and employers can download their data (JSON; never other people's details) and delete their account from the Account page, after re-entering their password. Admins can do both for any student or employer from the Users page; admin accounts are deactivated, not deleted. Every export and deletion is audit-logged.
-- Deleting a student removes their sign-in, profile, documents and picture; their applications stay for the employer as "Deleted user" with contact details and files removed. Deleting an employer keeps their vacancies as "Deleted employer" (open, pending and draft ones are closed) and withdraws active applications with a note to the student. Deletion is immediate and final; if it stops partway, the Users page shows "Deletion incomplete" and Delete finishes it.
+- Students and employers can download their data (JSON; never other people's details) and delete their account from the Account page, after re-entering their password (and typing DELETE to delete). Admins can do both for any student or employer from the Users page, also with an authenticator code; admin accounts are deactivated, not deleted. Every export and deletion is audit-logged.
+- Deleting a student removes their sign-in, profile, documents and picture; their applications stay for the employer as "Deleted user" with name, contact details, cover letter and file link removed. Deleting an employer keeps their vacancies as "Deleted employer" (any not already closed or archived are closed) and withdraws submitted-to-offered applications with a note to the student. Deletion is immediate and final; if it stops partway, the Users page shows "Deletion incomplete" and Delete finishes it.
 
 To report a security issue, please contact the maintainer privately rather than opening a public issue.
 

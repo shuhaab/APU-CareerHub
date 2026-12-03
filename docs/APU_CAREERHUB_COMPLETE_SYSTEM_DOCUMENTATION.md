@@ -341,9 +341,9 @@ The primary-administrator privilege is represented by `canManageAdmins: true` in
 
 ### UC-09a — Download my data and delete my account
 
-- **Actor:** Student or employer (from the Account page "Your data" section); administrator for any student or employer (from `/admin/users`). The user must re-enter the current password; admin accounts cannot be deleted, only deactivated.
+- **Actor:** Student or employer (from the Account page "Your data" section); administrator for any student or employer (from `/admin/users`). The user must re-enter the current password (administrators also give an authenticator code); deletion also requires typing DELETE. Admin accounts cannot be deleted, only deactivated.
 - **Export:** JSON with the profile, document metadata only, and applications (student-visible status history and messages) for students, or vacancies with per-vacancy application counts for employers; never other people's details.
-- **Deletion:** Immediate and final. A student's sign-in, profile, documents and picture are removed; their applications stay for the employer as "Deleted user" with contact details and files removed, and messages become "Message removed". An employer's vacancies stay as "Deleted employer" (open, pending and draft ones closed) and active applications become withdrawn with a note to the student. Both actions write an audit event. A partial failure shows "Deletion incomplete" on `/admin/users`, and Delete finishes it.
+- **Deletion:** Immediate and final. A student's sign-in, profile, documents and picture are removed; their applications stay for the employer as "Deleted user" with name, contact details, programme, cover letter and file link cleared, and the student's own messages become "Message removed". An employer's vacancies stay as "Deleted employer" (any not already closed or archived are closed) and applications from submitted to offered become withdrawn with a note to the student. Both actions write an audit event. A partial failure shows "Deletion incomplete" on `/admin/users`, and Delete finishes it.
 
 ### UC-10 — Change password
 
